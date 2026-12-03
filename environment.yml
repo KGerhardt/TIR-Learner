@@ -51,6 +51,7 @@ dependencies:
   - gmpy2=2.2.1
   - graphite2=1.3.14
   - grfmite-rs  # Rust GRF MITE detector (bioconda; replaces genericrepeatfinder)
+  - tirvish-rs=0.1.1  # Rust TIRvish (bioconda; installs tirvish and tirvish_rs)
   - h5py=3.15.1
   - harfbuzz=12.3.2
   - hdf5=1.14.6
@@ -170,7 +171,6 @@ dependencies:
   - python=3.11.14
   - python_abi=3.11
   - pytorch=2.10.0
-  - pywfa=0.5.1
   - rdma-core=61.0
   - readline=8.3
   - rich=14.3.1
@@ -195,3 +195,5 @@ dependencies:
   - zlib=1.3.1
   - zstd=1.5.7
 
+  - pip:
+    - wfa2-py>=0.1.0  # WFA2-lib bindings (replaces pywfa; abi3 wheels for Linux and macOS)
