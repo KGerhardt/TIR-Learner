@@ -90,16 +90,20 @@ class tsd_tir_checker:
 		query_starts_at = None
 		tir_percent = None
 		
+		final_ok = None
 		if np.any(acceptable_percent_and_length):
-			has_repeat = True
 			final_ok = np.where(acceptable_percent_and_length)[0][-1]
-			while final_ok > 0:
-				#This checks if the array ends with one or several mismatches of any kind and backtracks to the last match
-				if acceptable_percent_and_length[final_ok - 1] > acceptable_percent_and_length[final_ok]:
-					final_ok -= 1
-				else:
-					break
-			
+			#If the stretch ends with one or several mismatches or gaps, backtrack to the last match op.
+			#Dropping trailing non-match ops can only raise the identity, but it can shorten the stretch below min_size;
+			#no later stretch can qualify (final_ok was the last acceptable op), so then there is no repeat.
+			while final_ok > 0 and calc_array[final_ok, 0] != 0:
+				final_ok -= 1
+			if calc_array[final_ok, 0] != 0 or repeat_length_arr[final_ok] < min_size:
+				final_ok = None
+
+		if final_ok is not None:
+			has_repeat = True
+
 			#Total mismatches
 			shared_mismatches = np.sum(calc_array[:final_ok, 1][calc_array[:final_ok, 0] == 8])
 			
