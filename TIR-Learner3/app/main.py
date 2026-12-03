@@ -14,6 +14,7 @@ import prepare_data
 import CNN_predict
 import get_fasta_sequence
 import check_TIR_TSD
+import stage_timer
 import post_processing
 
 
@@ -268,9 +269,22 @@ class TIRLearner:
         self.genome_file_stat: Dict[str, Union[float, int]] = {"file_size": -0.1, "num": -1,
                                                                "short_seq_num": 0, "short_seq_perc": -0.1,
                                                                "total_len": 0, "avg_len": -1}
+        self.stage_timer = stage_timer.StageTimer()
         self.current_progress: List[int] = [0, 0]
         self.working_df_dict: Dict[str, Optional[pd.DataFrame]] = {}
         self.split_fasta_files_path_list: List[str] = []
+
+    # Stage timing: a step ends when its progress marker is set (see stage_timer.py)
+    @property
+    def current_progress(self) -> List[int]:
+        return self._current_progress
+
+    @current_progress.setter
+    def current_progress(self, value: List[int]):
+        self._current_progress = value
+        timer = getattr(self, "stage_timer", None)
+        if timer is not None and isinstance(value, list):
+            timer.stop_step(value)
 
     def __getitem__(self, key: str) -> Optional[pd.DataFrame]:
         return self.working_df_dict[key]
@@ -304,7 +318,9 @@ class TIRLearner:
     def execute(self):
         temp_dir: str = self.__mount_working_dir()
         self.__load_checkpoint_file()
+        self.stage_timer.start("PRE", "pre-scan genome file")
         self.__pre_scan_fasta_file()
+        self.stage_timer.stop("PRE")
 
         # TODO save scanned fasta file in checkpoint
         # TODO revise execute() to put load_checkpoint_file() and pre_scan_fasta_file() in init
@@ -319,7 +335,10 @@ class TIRLearner:
             self.execute_m4()
             raw_result_df_list: List[pd.DataFrame] = [self["m4"]]
 
+        self.stage_timer.start("POST", "post-processing (combine, overlap removal, output)")
         post_processing.execute(self, raw_result_df_list)
+        self.stage_timer.stop("POST")
+        self.stage_timer.write(self.output_dir_path, version="v3")
         if CHECKPOINT_OFF not in self.additional_args and not self.flag_debug:
             shutil.rmtree(self.checkpoint_dir_output_path)
 
@@ -500,6 +519,9 @@ class TIRLearner:
         self.clear()
 
     def __save_checkpoint_file(self):
+        return self.stage_timer.time_checkpoint(self.__save_checkpoint_file_untimed)
+
+    def __save_checkpoint_file_untimed(self):
         if CHECKPOINT_OFF in self.additional_args:
             return
 
@@ -561,9 +583,14 @@ class TIRLearner:
             executing_module: int = progress_or_module
             executing_step: int = step
 
-        return (self.checkpoint_dir_input_path is None or
-                self.current_progress[0] < executing_module or
-                (self.current_progress[0] == executing_module and self.current_progress[1] < executing_step))
+        will_run: bool = (self.checkpoint_dir_input_path is None or
+                          self.current_progress[0] < executing_module or
+                          (self.current_progress[0] == executing_module and
+                           self.current_progress[1] < executing_step))
+        if will_run:
+            # Stage timing: a step starts when its progress check lets it run
+            self.stage_timer.start_step([executing_module, executing_step])
+        return will_run
 
     def show_current_memory_usage(self):
         process_memory_usage: Optional[dict[str, Union[dict[str, int], int]]] = get_process_memory_usage_in_byte(
