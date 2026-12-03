@@ -13,6 +13,7 @@ from .tirvish_new import TIRvish_manager
 from .grf_new import GRF_manager
 from .cnn_new import CNN_manager
 from .blast_new import blaster
+from .stage_timer import StageTimer
 
 from .output_compressor import compress, decompress
 
@@ -37,7 +38,8 @@ class newTL:
 	def __init__(self, genome_file_path: str, TIR_length: int = 5_000,
 				 processors: int = 1, cnn_ratio: int = 4, species = None, wd = 'TIR_Learner_working_directory',
 				 extension_size = 0, chunk_size = 5_000_000, olap = 7_500, skip_tirvish = False,
-				 skip_grf = False, existing_tirvish = None, existing_grf = None):
+				 skip_grf = False, existing_tirvish = None, existing_grf = None,
+				 stage_timings = False):
 
 		self.threads = processors
 		self.cnn_ratio = max(2, cnn_ratio)
@@ -76,6 +78,7 @@ class newTL:
 									do_bedtools_prep = True)
 		
 		self.existing_grf = existing_grf
+		self.stage_timings = stage_timings
 		self.existing_tirvish = existing_tirvish
 		
 		self.skip_tirvish = skip_tirvish
@@ -142,8 +145,11 @@ class newTL:
 									working_dir = self.wd, 
 									threads = self.threads)
 									
+			self.stage_timer.start("BLAST.GENOME", "BLAST reference library against genome (homology)", "M1.S1-S4")
 			blast_manager.genome_homology()
+			self.stage_timer.start("BLAST.DENOVO", "BLAST de novo candidates against reference library", "M2.S5-S9")
 			blast_manager.de_novo_homology()
+			self.stage_timer.stop("BLAST.DENOVO")
 
 	
 	def CNN(self):
@@ -153,7 +159,10 @@ class newTL:
 					self.wd,
 					max([self.threads // self.cnn_ratio, 1]))
 		
+		self.stage_timer.start("CNN", "CNN batches: prepare, predict, check TIR/TSD, resolve overlaps",
+							"M3.S1-S4 / M4.S5-S9 + POST step 4")
 		final_fa, final_g3, final_fa_filt, final_g3_filt, final_tirvish, final_grf = manager.run()
+		self.stage_timer.start("OUTPUT", "compress and move outputs, clean up", "POST output + CKPT")
 		
 		self.prepare_directory(self.final_dir)
 		#Move all TIRVish materials
@@ -221,7 +230,12 @@ class newTL:
 		shutil.rmtree(self.check_dir)
 		
 	def run(self):
+		#Stage-wise timing for benchmarking (--stage_timings); off by default.
+		#When on, writes stage_timings.tsv to the final output directory.
+		self.stage_timer = StageTimer(enabled = self.stage_timings)
+
 		#Prep work - always run
+		self.stage_timer.start("PRE", "directory prep, genome scan and split", "PRE")
 		self.dir_prep_pre()
 
 		#This is a prereq for tirvish/grf, so will always be run
@@ -229,8 +243,10 @@ class newTL:
 
 		#These will be run irrespective of module 1-3 or 4
 		if not self.skip_tirvish:
+			self.stage_timer.start("TIRVISH", "TIRvish search + filters, per chunk", "M2/M4.S1-S2")
 			self.TIRvish()
 		if not self.skip_grf:
+			self.stage_timer.start("GRF", "GRF search + filters, per chunk", "M2/M4.S3-S4")
 			self.GRF()
 		if self.species is not None:
 			self.blast()
@@ -238,4 +254,5 @@ class newTL:
 		self.CNN()
 
 		self.clean_up()
+		self.stage_timer.write(self.final_dir, version="v4")
 
