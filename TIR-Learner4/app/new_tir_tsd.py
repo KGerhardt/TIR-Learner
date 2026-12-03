@@ -6,11 +6,11 @@ import os
 import multiprocessing
 import re
 
-from pywfa import WavefrontAligner
+from wfa2py import WavefrontAligner
 
 import numpy as np
 
-#from pywfa import cigartuples_to_str
+#from wfa2py import cigartuples_to_str
 
 class tsd_tir_checker:
 	def __init__(self):
