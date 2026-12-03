@@ -54,7 +54,7 @@ class tsd_tir_checker:
 		self.no_tsd_motif = set(['DTX', 'NonTIR', 'DTC', 'DTM','DTE', 'DTR', 'DTP'])
 		
 		self.tsd_pattern_dict = {'DTH': re.compile(r'T[TA]A'),
-								'DTA': re.compile(r'TA')}
+								'DTT': re.compile(r'TA')}
 		
 	def revcomp(self, seq):
 		rc = seq[::-1].translate(self.rc_trans)
@@ -135,7 +135,7 @@ class tsd_tir_checker:
 
 	#This code needs to run the alignment, then proceed from the end of the left and start of the right to check
 	#for the TSD starting at the end of the left seq and start of the right seq, proceed in opposite directions along both
-	#The code also checks DTH and DTA TSDs for acceptable starts
+	#The code also checks DTH and DTT TSDs for acceptable starts
 	def check_tsd(self, left, right, tir_type, min_similarity = 0.8):
 		if tir_type in self.tsd_min_size_by_family:
 			min_ok_size = self.tsd_min_size_by_family[tir_type]
@@ -163,7 +163,7 @@ class tsd_tir_checker:
 			if ciglen == 1:
 				if result.cigartuples[0][0] == 0:
 					if needs_conservation_check:
-						if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[i:]):
+						if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[:i]):
 							winning_tsd = i
 							left_chars = i
 							right_chars = i
@@ -178,7 +178,7 @@ class tsd_tir_checker:
 			if ciglen == 2:
 				if result.cigartuples[0][0] == 2 and result.cigartuples[1][0] == 0:
 					if needs_conservation_check:
-						if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[i:]):
+						if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[:i]):
 							winning_tsd = i
 							left_chars = i
 							right_chars = i
@@ -220,7 +220,7 @@ class tsd_tir_checker:
 						#the match contains a mismatch or gap, but is still good enough
 						if match_sum > (totl_size * min_similarity):
 							if needs_conservation_check:
-								if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[i:]):
+								if re.match(self.tsd_pattern_dict[tir_type], left[-i:]) or re.match(self.tsd_pattern_dict[tir_type], right[:i]):
 									winning_tsd = i
 									left_chars = tmp_left_chars
 									right_chars = tmp_right_chars
