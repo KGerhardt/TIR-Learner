@@ -51,6 +51,10 @@ def options():
 	parser.add_argument('--existing_grf', default = None,
 						help = 'Supply an existing GRF output JSON from a previous TIR-Learner run.')
 
+	parser.add_argument('--stage_timings', action = 'store_true',
+						help = 'Record wall-clock and CPU time for each pipeline stage in '
+						'TIR-Learner-Result/stage_timings.tsv (for benchmarking; off by default).')
+
 	# Deprecated v3 CLI flags retained for backwards compatibility (e.g. EDTA wrapper).
 	# Accepted but unused; -w/--working_dir is treated as an alias of -o/--directory if -o is not given.
 	parser.add_argument("-n", "--genome_name", type=str, default=None, help=argparse.SUPPRESS)
@@ -137,7 +141,8 @@ def main():
 								skip_tirvish = skip_t,
 								skip_grf = skip_g, 
 								existing_tirvish = exist_t,
-								existing_grf = exist_g
+								existing_grf = exist_g,
+								stage_timings = parsed_args.stage_timings
 								)
 		TIRLearner_instance.run()
 
