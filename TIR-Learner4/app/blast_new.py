@@ -104,15 +104,24 @@ def blast_ref_vs_genome(args):
 	#Clean up an unneeded part
 	seen_values = None
 	
-	#translator for revcomp
-	rc = str.maketrans('ATCG', 'TAGC')
-	
 	#Load the relevant genome chunk
 	my_seqs = {}
 	seqlens = {}
 	for name, seq in pyfastx.Fasta(original_sequence, build_index = False):
 		my_seqs[name] = seq		
 		seqlens[name] = len(seq)
+	
+	clean_json, final_gff3, final_fasta, keep_indices = homology_records(cleaned_proc, my_seqs, seqlens, original_sequence, 'Module1')
+	return original_sequence, clean_json, final_gff3, final_fasta, keep_indices
+
+def homology_records(cleaned_proc, my_seqs, seqlens, source, module):
+	#Shared by Module1 (reference hits in the genome) and Module2 (de novo candidates matching the reference library).
+	#cleaned_proc: {genome_seqid: {start: {end: tir_type}}}, 1-indexed inclusive TIR-to-TIR coordinates in the chunk.
+	#Checks TIR presence + family conservation + family TSD, then formats records and resolves overlaps.
+	#Returns (clean_json, gff3_lines, fasta_records, keep_indices), each keyed by seqid.
+	
+	#translator for revcomp
+	rc = str.maketrans('ATCG', 'TAGC')
 	
 	#Prepare TIR+TSD checker, final output data
 	tt = tsd_tir_checker()
@@ -190,8 +199,8 @@ def blast_ref_vs_genome(args):
 	
 	#Spoof loading the genome since we already did that once
 	#Python copy by ref for dicts is actually useful, here
-	bl = bed_worker((original_sequence, result_json.json_record), has_names = True)
-	bl.source = original_sequence
+	bl = bed_worker((source, result_json.json_record), has_names = True)
+	bl.source = source
 	bl.my_ref_genome = my_seqs
 	bl.my_seqlens = seqlens
 	
@@ -203,10 +212,9 @@ def blast_ref_vs_genome(args):
 																			tir_types = tir_types,
 																			tsd_percents = tsd_pcts,
 																			tir_percents = tir_pcts,
-																			module = 'Module1')
-																			
+																			module = module)
 	
-	return original_sequence, clean_json, final_gff3, final_fasta, keep_indices
+	return clean_json, final_gff3, final_fasta, keep_indices
 	
 #This is the code for executing a de-novo sequences vs. reference libraries search.
 #
@@ -229,24 +237,43 @@ def json_blast(args):
 	#All we need to do here is filter the input JSON and write a "no_homologs" output, 
 	#which really just means return "no_homolog" indices to main
 	
-	#Record all the appearances of every unique GRF or TIRvish record that passes 80% id, 80 qcovhsp filters
+	#Record all the appearances of every unique GRF or TIRvish record that passes 80% id, 80 qcovhsp filters,
+	#with the TIR superfamily of its best (lowest e-value) reference hit, as v3 Module 2 labels them
 	sequences_with_homolog_hits = {}
+	best_hit = {}
 	for line in proc.stdout.splitlines():
-		grf_or_tirvish_name = line.strip().split('\t')[0]
+		segs = line.strip().split('\t')
+		grf_or_tirvish_name = segs[0]
+		tir_type = re.match(reflib_regex, segs[1]).groups()[1]
+		evalue = float(segs[10])
 		seqid = grf_or_tirvish_name.split(':')[0]
 		if seqid not in sequences_with_homolog_hits:
 			sequences_with_homolog_hits[seqid] = set([grf_or_tirvish_name])
 		else:
 			sequences_with_homolog_hits[seqid].add(grf_or_tirvish_name)
+		if tir_type != 'NonTIR' and (grf_or_tirvish_name not in best_hit or evalue < best_hit[grf_or_tirvish_name][0]):
+			best_hit[grf_or_tirvish_name] = (evalue, tir_type)
+	
+	#Module 2: candidates with a reference match, TIR-to-TIR span (TSD removed), checked like Module 1 hits
+	m2_proc = {}
+	for name, (evalue, tir_type) in best_hit.items():
+		fields = dict(f.split('=') for f in name.split(':')[1:])
+		seqid = name.split(':')[0]
+		start = int(fields['start']) + int(fields['tsd1_sz'])
+		end = int(fields['stop']) - int(fields['tsd2_sz'])
+		if end - start + 1 >= 50:
+			m2_proc.setdefault(seqid, {}).setdefault(start, {})[end] = tir_type
+	m2 = homology_records(m2_proc, bl.my_ref_genome, bl.my_seqlens, bl.source, 'Module2') if m2_proc else None
 	
 	#prepare output repository
 	non_homolog_records = {}
-	for seqid in sequences_with_homolog_hits:
+	#Every seqid in the workload, so a chunk with no hits at all keeps all of its candidates
+	for seqid in bl.homolog_filter_indices:
 		#Collect all the original sequence names
 		all_seqs = set(list(bl.homolog_filter_indices[seqid].keys()))
 		
 		#Use set difference to find sequences that have no blast hits
-		non_homologs = all_seqs - sequences_with_homolog_hits[seqid]
+		non_homologs = all_seqs - sequences_with_homolog_hits.get(seqid, set())
 		
 		#If there are any, record the positional indices of those sequences within the JSON under that seqid header
 		if len(non_homologs) > 0:
@@ -260,7 +287,7 @@ def json_blast(args):
 		#print(bl.source, seqid)
 		#print(non_homolog_records[seqid])
 		
-	return bl.source, non_homolog_records
+	return bl.source, non_homolog_records, m2
 
 class blaster:
 	def __init__(self, reference_genome, species, working_dir, threads = 1):
@@ -430,7 +457,12 @@ class blaster:
 		clean_json_data = {}
 		
 		with multiprocessing.Pool(self.threads) as pool:
-			for source_file, non_homolog_indices in pool.imap_unordered(json_blast, args):
+			for source_file, non_homolog_indices, m2 in pool.imap_unordered(json_blast, args):
+				if m2 is not None:
+					_, gff3, fasta, keeps = m2
+					for seqid in keeps:
+						for i in range(keeps[seqid].shape[0]):
+							self.m2_lines.append((gff3[seqid][i], fasta[seqid][i], bool(keeps[seqid][i])))
 				clean_json_data[source_file] = {}
 				#original = json_manager.json_data[source_file]
 				for seqid in non_homolog_indices:
@@ -458,6 +490,9 @@ class blaster:
 		
 	def blast_de_novo(self):
 		de_novo_directory = os.path.join(self.wd, 'checkpoints')
+		self.m2_lines = []
+		m2_check = os.path.join(self.wd, 'checkpoints', 'Module2_homology_matched_de_novo_gff.txt')
+		m2_done = os.path.exists(m2_check)
 		grf_json     = os.path.join(de_novo_directory, 'GRF_json.txt')
 		tirvish_json = os.path.join(de_novo_directory, 'TIRVish_json.txt')
 		
@@ -492,8 +527,73 @@ class blaster:
 				print('GRF homology search already completed.')
 			
 			self.grf_homologs = checkf
+		
+		#Module 2 output (written once both de novo sources are searched; kept in checkpoints for resumes)
+		if not m2_done:
+			write_module2(self.m2_lines, os.path.join(self.wd, 'checkpoints'))
+		self.m2_lines = None
 			
 	def de_novo_homology(self):
 		self.make_library_databases()
 		self.blast_de_novo()
 		
+
+
+def _gff_key(gff_line):
+	c = gff_line.split('\t')
+	return c[0], int(c[3]), int(c[4])
+
+def write_module2(m2_lines, out_dir):
+	#GRF and TIRvish often find the same element: keep the first of any records sharing a start or an end (v3 rule)
+	m2_lines.sort(key = lambda x: _gff_key(x[0]))
+	names = {'gff': 'Module2_homology_matched_de_novo_gff.txt', 'fa': 'Module2_homology_matched_de_novo_fa.txt',
+			'gff_f': 'Module2_homology_matched_de_novo_gff_filtered.txt', 'fa_f': 'Module2_homology_matched_de_novo_fa_filtered.txt'}
+	seen_start, seen_end = set(), set()
+	with open(os.path.join(out_dir, names['gff']), 'w') as o1, open(os.path.join(out_dir, names['fa']), 'w') as o2, \
+		 open(os.path.join(out_dir, names['gff_f']), 'w') as o3, open(os.path.join(out_dir, names['fa_f']), 'w') as o4:
+		for gff, fa, keep in m2_lines:
+			sq, st, en = _gff_key(gff)
+			if (sq, st) in seen_start or (sq, en) in seen_end:
+				continue
+			seen_start.add((sq, st)); seen_end.add((sq, en))
+			print(gff, file = o1); print(fa, file = o2)
+			if keep:
+				print(gff, file = o3); print(fa, file = o4)
+
+def _read_pairs(gff_file, fa_file):
+	#gff lines and 2-line fasta records written in step, one per element
+	with open(gff_file) as g, open(fa_file) as f:
+		gffs = [l.rstrip('\n') for l in g if l.strip()]
+		fl = [l.rstrip('\n') for l in f if l.strip()]
+	fas = ['\n'.join(fl[i:i+2]) for i in range(0, len(fl), 2)]
+	assert len(gffs) == len(fas), f'{gff_file} and {fa_file} differ in record count'
+	return list(zip(gffs, fas))
+
+def merge_homology_into_final(check_dir, final_fa, final_g3, final_fa_filt, final_g3_filt):
+	#Species mode, as v3's FinalAnn: Module1 (reference hits) + Module2 (de novo candidates matching the reference)
+	#+ CNN calls. A record sharing a start or an end with a higher-priority record is dropped (Module1 > Module2 > CNN),
+	#v3's _combine_all rule. No Module1/Module2 files (no -s): the CNN output is left untouched.
+	sources = [('Module1_homology_hits_against_genome_gff.txt', 'Module1_homology_hits_against_genome_fa.txt',
+				'Module1_homology_hits_against_genome_gff_filtered.txt', 'Module1_homology_hits_against_genome_fa_filtered.txt'),
+			   ('Module2_homology_matched_de_novo_gff.txt', 'Module2_homology_matched_de_novo_fa.txt',
+				'Module2_homology_matched_de_novo_gff_filtered.txt', 'Module2_homology_matched_de_novo_fa_filtered.txt')]
+	sources = [[os.path.join(check_dir, f) for f in s] for s in sources]
+	sources = [s for s in sources if all(os.path.exists(f) for f in s)]
+	if not sources:
+		return
+	for idx, (fa_out, g3_out) in enumerate([(final_fa, final_g3), (final_fa_filt, final_g3_filt)]):
+		records = []
+		for s in sources:
+			records += _read_pairs(s[2*idx], s[2*idx+1])
+		records += _read_pairs(g3_out, fa_out)
+		seen_start, seen_end, kept = set(), set(), []
+		for gff, fa in records:
+			sq, st, en = _gff_key(gff)
+			if (sq, st) in seen_start or (sq, en) in seen_end:
+				continue
+			seen_start.add((sq, st)); seen_end.add((sq, en))
+			kept.append((gff, fa))
+		kept.sort(key = lambda x: _gff_key(x[0]))
+		with open(g3_out, 'w') as og, open(fa_out, 'w') as of:
+			for gff, fa in kept:
+				print(gff, file = og); print(fa, file = of)
