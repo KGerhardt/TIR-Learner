@@ -70,6 +70,15 @@ if ! have_env "$ENV_V2"; then
   "$MAMBA" create -y $(env_flag "$ENV_V2") -c conda-forge -c bioconda edta=2.1.0
 fi
 activate "$ENV_V2"
+# TIR-Learner 2.5's CNN step imports TensorFlow 1.14 on Python 3.6; the solver can pull an absl-py
+# too new for 3.6 ("metaclass conflict" in absl.flags), which empties Module 3. Pin a 3.6-compatible one.
+if ! python -c "import tensorflow" > /dev/null 2>&1; then
+  deactivate
+  "$MAMBA" install -y $(env_flag "$ENV_V2") -c conda-forge "absl-py=0.15.0"
+  activate "$ENV_V2"
+fi
+python -c "import tensorflow as tf, keras; print('v2.5 env OK: tensorflow', tf.__version__)" 2>&1 | grep -v Warning | tail -n 1
+python -c "import tensorflow" > /dev/null 2>&1 || { echo "TensorFlow does not import in $ENV_V2"; exit 1; }
 TL25=$(find "$CONDA_PREFIX" -name TIR-Learner2.5.sh -print -quit)
 [ -n "$TL25" ] && echo "TIR-Learner2.5: $TL25" | tee "$BENCH_ROOT/tl25_path.txt" || { echo "TIR-Learner2.5.sh not found in EDTA 2.1.0 env"; exit 1; }
 deactivate
