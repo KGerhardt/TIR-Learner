@@ -1,0 +1,10 @@
+# Anvil timing genomes: VGP Phase 1 primary assemblies spanning ~0.4-4.7 Gb (v3 does not finish above ~5 Gb).
+# name	accession	size_gb	clade	species
+fugu	GCF_901000725.2	0.38	fish	Takifugu rubripes (also the R1.4 fugu)
+mackerel	GCF_963691925.1	0.76	fish	Scomber scombrus
+capercaillie	GCA_951394365.1	1.01	birds	Tetrao urogallus
+wall_lizard	GCF_027172205.1	1.51	reptiles	Podarcis raffonei
+myotis	GCF_014108235.1	2.00	mammals	Myotis myotis
+macaque	GCF_037993035.1	3.04	primates	Macaca fascicularis
+manta	GCF_030028105.1	4.01	sharks	Mobula birostris
+caecilian	GCA_901765095.2	4.69	amphibians	Microcaecilia unicolor

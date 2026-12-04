@@ -7,6 +7,7 @@ export SLURM_ACCOUNT="FILL_ME"          # Anvil: e.g. bioXXXXXX ; OSC: e.g. PASX
 export SLURM_PARTITION="FILL_ME"        # Anvil: wholenode ; OSC: cpu (or the cluster's default)
 export THREADS=48                       # thread count used in the manuscript's v3/v4 runs
 export WALLTIME="48:00:00"
+export TIMING_WALLTIME="96:00:00"       # timing jobs (v3 on 4-5 Gb genomes); Anvil wholenode allows 96 h
 
 # --- Locations -----------------------------------------------------------
 export BENCH_ROOT="FILL_ME"             # scratch directory for all outputs, e.g. $SCRATCH/tl_revision
@@ -23,10 +24,10 @@ export TL_REPO="$BENCH_ROOT/TIR-Learner"        # KGerhardt/TIR-Learner checkout
 export TOOLS_DIR="$BENCH_ROOT/tools"            # peer tools built from source (OSC)
 
 # --- Inputs --------------------------------------------------------------
-export GENOMES_TSV="$BENCH_ROOT/genomes.tsv"    # Anvil timing: name<TAB>/path/genome.fa<TAB>species(rice|maize|none)
+export GENOMES_TSV="$BENCH_ROOT/genomes.tsv"    # Anvil timing: name<TAB>/path/genome.fa<TAB>species(rice|maize|none); get_vgp.sh writes it
 export RICE_GENOME="$BENCH_ROOT/data/rice/RICE_GENOME_MSU7.fa"                 # get_rice.sh downloads both
 export RICE_STD_OUT="$BENCH_ROOT/data/rice/Rice_MSU7.fasta.std7.0.1.out.gz"     # curated-library mask (EDTA)
-export FUGU_GENOME="FILL_ME"            # R1.4 counts (Anvil)
+export FUGU_GENOME="$BENCH_ROOT/data/vgp/fugu.fa"     # R1.4 counts (Anvil): VGP fTakRub1.2, GCF_901000725.2 (get_vgp.sh)
 
 # --- Versions under test -------------------------------------------------
 export V4_BRANCH="fix/tsd-motif-family"

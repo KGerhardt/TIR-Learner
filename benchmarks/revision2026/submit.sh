@@ -20,7 +20,7 @@ COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLT
 case "${1:?job name}" in
   timing)
     need; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
-    sbatch "${COMMON[@]}" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
+    sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
   r1p4)
     need FUGU_GENOME; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array=0-5 "$HERE/r1p4_counts.sbatch" ;;
   rice_tools)

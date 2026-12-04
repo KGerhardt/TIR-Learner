@@ -58,7 +58,10 @@ done
 # --- Rice genome + curated standard (r1p4 on Anvil, accuracy on OSC) -----
 bash "$HERE/get_rice.sh"
 
-[ "$CLUSTER" = "osc" ] || { echo "Anvil setup done."; exit 0; }
+if [ "$CLUSTER" = "anvil" ]; then
+  bash "$HERE/get_vgp.sh"        # timing genomes + fugu, writes $GENOMES_TSV
+  echo "Anvil setup done."; exit 0
+fi
 require MASKERAIDE_PACK
 
 # --- v2.5: EDTA 2.1.0 bundles TIR-Learner2.5 ------------------------------
