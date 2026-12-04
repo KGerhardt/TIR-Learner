@@ -10,7 +10,8 @@ source "$HERE/${BENCH_CONFIG:-config.sh}"
 CLUSTER="${1:?usage: setup_envs.sh anvil|osc}"
 mkdir -p "$BENCH_ROOT" "$TOOLS_DIR"
 source "$CONDA_ROOT/etc/profile.d/conda.sh"
-MAMBA="$CONDA_ROOT/bin/mamba"
+# mamba if the install has it, otherwise conda (recent conda uses the same libmamba solver)
+if [ -x "$CONDA_ROOT/bin/mamba" ]; then MAMBA="$CONDA_ROOT/bin/mamba"; else MAMBA=conda; fi
 
 # --- TIR-Learner checkout with both branches ------------------------------
 if [ ! -d "$TL_REPO/.git" ]; then

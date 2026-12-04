@@ -10,7 +10,13 @@ export WALLTIME="48:00:00"
 
 # --- Locations -----------------------------------------------------------
 export BENCH_ROOT="FILL_ME"             # scratch directory for all outputs, e.g. $SCRATCH/tl_revision
-export CONDA_ROOT="FILL_ME"             # miniforge/mambaforge install, e.g. $HOME/miniforge3
+export CONDA_MODULE=""                  # OSC: "miniconda3/25.11.1-py312"; leave empty to use CONDA_ROOT
+export CONDA_ROOT="FILL_ME"             # own install, e.g. $HOME/miniforge3 (ignored when CONDA_MODULE is set)
+if [ -n "$CONDA_MODULE" ]; then         # site conda: load the module and take its base directory
+  set +u; module load "$CONDA_MODULE" > /dev/null 2>&1; set -u
+  CONDA_ROOT="$(conda info --base 2>/dev/null)" || { echo "module $CONDA_MODULE gave no conda"; exit 1; }
+  export CONDA_ROOT
+fi
 export TL_REPO="$BENCH_ROOT/TIR-Learner"        # KGerhardt/TIR-Learner checkout (setup_envs.sh clones it)
 export TOOLS_DIR="$BENCH_ROOT/tools"            # peer tools built from source (OSC)
 
