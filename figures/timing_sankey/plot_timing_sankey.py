@@ -10,6 +10,7 @@ Genome sizes (bp) come from --sizes (name<TAB>bp), or are summed from the FASTA 
 Wall panels share one log axis on both sides; core use = CPU seconds / (wall seconds x threads).
 """
 import argparse
+import re
 import csv
 import math
 import os
@@ -79,6 +80,28 @@ def load(timing_dir, sizes, threads):
         for k in data[v]:
             data[v][k].sort()
     return data
+
+
+def failures(timing_dir, sizes):
+    """Runs recorded as failed (failed.txt from record_failure.sh): [(version, genome, size_bp, fields)]."""
+    out = []
+    for g in sorted(os.listdir(timing_dir)):
+        for v in ("v3", "v4"):
+            f = os.path.join(timing_dir, g, v, "failed.txt")
+            if os.path.exists(f) and not os.path.exists(os.path.join(timing_dir, g, v, "stage_timings.tsv")):
+                kv = dict(l.rstrip("\n").split("=", 1) for l in open(f) if "=" in l)
+                out.append((v, g, sizes.get(g), kv))
+    return out
+
+
+def failure_text(v, g, size, kv, unit, scale):
+    state = {"OUT_OF_MEMORY": "out of memory", "TIMEOUT": "time limit"}.get(kv.get("state", ""), kv.get("state", "failed").lower())
+    m = re.match(r"Module (\d+), Step (\d+)", kv.get("last_step", ""))
+    where = f" in M{m.group(1)}.S{m.group(2)}" if m else ""
+    mem = f" ({kv['mem_used']} of {kv['mem_limit']})" if kv.get("mem_used") and kv.get("mem_limit") else ""
+    sz = f" ({size / scale:.1f} {unit})" if size else ""
+    hours = float(kv.get("elapsed_s", 0) or 0) / 3600
+    return f"{v} on {g}{sz}: {state}{mem}{where} after {hours:.1f} h, so no step times"
 
 
 def ribbon(ax, x0, y0a, y0b, x1, y1a, y1b, **kw):
@@ -226,6 +249,11 @@ def main():
         fig.text((x0 + x1) / 2, hy, txt, ha=ha, va="bottom", fontsize=6, color=INK2)
     fig.text(sx0 + 0.005, hy, "TIR-Learner v3 steps", ha="left", va="bottom", fontsize=7, weight="bold", color=V3_COLOR)
     fig.text(sx1 - 0.005, hy, "TIR-Learner v4 stages", ha="right", va="bottom", fontsize=7, weight="bold", color=V4_COLOR)
+    failed = failures(a.timing_dir, sizes)
+    if failed:
+        lines = [failure_text(v, g, s, kv, unit, scale) for v, g, s, kv in failed]
+        fig.text(0.5, 0.004, "Not finished: " + "; ".join(lines) + ".", ha="center", va="bottom",
+                 fontsize=6, color=INK2, wrap=True)
     if a.note:
         fig.text(0.5, 0.985, a.note, ha="center", va="top", fontsize=7, color="#c00000", weight="bold")
     fig.savefig(a.out, dpi=300)

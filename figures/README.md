@@ -42,6 +42,10 @@ python -I plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --
     --out output/timing_sankey.pdf
 ```
 
+Runs that failed as a result (v3 out of memory on a whole node; recorded on the cluster with
+`benchmarks/revision2026/record_failure.sh`, which writes `failed.txt`) have no step times; the figure
+lists them in a footnote with the failure, memory, step reached and time to failure.
+
 `test/` is the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
 layout before the VGP runs finished; its rendering is stamped TEST DATA.
 

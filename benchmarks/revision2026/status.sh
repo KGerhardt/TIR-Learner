@@ -1,7 +1,8 @@
 #!/bin/bash
 # What has finished, what is queued or running, and what still needs submitting.
 #   BENCH_CONFIG=config.osc.sh bash status.sh
-# States: done | RUNNING / PENDING (in the queue) | NEEDS SUBMIT (no output, not queued) | STALE (redo).
+# States: done | RUNNING / PENDING (in the queue) | NEEDS SUBMIT (no output, not queued) | STALE (redo)
+#         | failed (recorded with record_failure.sh: reported as a result, not rerun).
 # Ends with the submit commands for everything marked NEEDS SUBMIT or STALE.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -76,6 +77,9 @@ timing_section() {
       if [ -n "$q" ]; then st="$q"
       elif [ -s "$d/stage_timings.tsv" ]; then
         st=done; note=$(awk -F'\t' '$2 == "TOTAL" {printf "%.1f min", $5 / 60}' "$d/stage_timings.tsv")
+      elif [ -s "$d/failed.txt" ]; then      # record_failure.sh: the failure is the result
+        st=failed; note=$(awk -F= '$1 == "state" {s = $2} $1 == "elapsed_s" {t = $2} $1 == "mem_used" {m = $2}
+                                  END {printf "%s after %.1f h, %s (recorded)", s, t / 3600, m}' "$d/failed.txt")
       else st="NEEDS SUBMIT"; note=$(tail -n 1 "$d/run.log" 2> /dev/null | cut -c1-60); redo+=("$idx")
       fi
       line "${G[$gi]} $v" "$st" "$note"
