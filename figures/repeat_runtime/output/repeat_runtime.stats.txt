@@ -1,0 +1,7 @@
+genomes: 578
+fit: wall = 14.1 s + 107.7 s/Gb (Theil-Sen)
+Spearman(ratio to fit, candidates/Mb) = 0.506
+Spearman(ratio to fit, genome size) = 0.088
+log-log trend: ratio ~ density^0.357
+within 2x of fit: 97.2% (16 above 2x)
+candidates/Mb median 1309, 5-95% 990-2851

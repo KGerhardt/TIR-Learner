@@ -44,3 +44,23 @@ python -I plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --
 
 `test/` is the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
 layout before the VGP runs finished; its rendering is stamped TEST DATA.
+
+## repeat_runtime
+
+Reviewer question on repeat content vs runtime, over the paper's 578 VGP v4 runs (Anvil, `-k 2`).
+A: wall time vs genome size with a Theil-Sen fit (14 s + 108 s per Gb). B: each genome's wall time
+relative to that fit vs TIR candidate density (GRF + TIRvish candidates reaching the CNN, per Mb).
+Spearman rho = 0.51 (vs genome size: 0.09); 97% of genomes run within 2x of the fit.
+
+```
+cd repeat_runtime
+python -I plot_repeat_runtime.py --out output/repeat_runtime.pdf    # also writes .png, .tsv (joined table), .stats.txt
+```
+
+Inputs: `vgp_all_genomes_timing.csv` and `genome_stats.tsv` (copied from the VGP run folder,
+`tirlearner/TIR-Learner/tirlearner_run/`), `vgp_phase1_freeze.tsv` (species names), and
+`vgp_candidates.tsv` = the 25 per-archive tables in `counts.zip` / `counts_raw/`, made on Anvil by
+`benchmarks/revision2026/count_candidates.py` streaming
+`/anvil/projects/<allocation>/tirlearner_result_store/full_tirlearner_vgp/tirlearner_vgp.part{1..25}.tar.gz`.
+Candidates are what GRF and TIRvish reported that passed v4's per-chunk filters (the CNN's input);
+raw search hits are not recorded.
