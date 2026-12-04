@@ -14,10 +14,11 @@ TL_LIB_FILE="${TL_LIB_FILE:-TIR-Learner_FinalAnn_filter.fa}"   # TIR-Learner out
 
 OUT="$BENCH_ROOT/rice/$TOOL"
 # MH_STEPS (MITE-Hunter only): resume a run in place from a later step, e.g. MH_STEPS=678; the earlier
-# part's time_v.txt is kept as time_v_part1.txt (runtime = both parts).
+# parts' time_v.txt / run.log are kept as time_v_part<N>.txt / run_part<N>.log (runtime = sum of parts).
 MH_STEPS="${MH_STEPS:-12345678}"
 if [ "$TOOL" = mitehunter ] && [ "$MH_STEPS" != 12345678 ]; then
-  cd "$OUT"; [ -s time_v.txt ] && mv time_v.txt time_v_part1.txt; [ -s run.log ] && mv run.log run_part1.log
+  cd "$OUT"; n=1; while [ -e "time_v_part$n.txt" ] || [ -e "run_part$n.log" ]; do n=$((n + 1)); done
+  [ -s time_v.txt ] && mv time_v.txt "time_v_part$n.txt"; [ -s run.log ] && mv run.log "run_part$n.log"
 else
   rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"; ln -s "$RICE_GENOME" rice.fa
 fi

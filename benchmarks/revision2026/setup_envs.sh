@@ -114,11 +114,16 @@ if [ ! -s mitehunter/MITE_Hunter_manager.pl ]; then
       -b "$(command -v blastall)" -m "$(command -v mdust)" -M "$(command -v muscle)" > installer.log 2>&1)
   [ -s mitehunter/MITE_Hunter_manager.pl ] || { echo "MITE-Hunter install failed; see $TOOLS_DIR/mitehunter/installer.log"; exit 1; }
 fi
-# identify_TE_from_mutialign.pl die()s by design to reject a candidate (flanks too alike to be a TE boundary);
-# this fork (robsyme 0d071bb) wraps the call in systemsafe(), so the first rejection ended the whole run in
-# step 6. Call it with plain system(), as a rejection is meant to be skipped. Idempotent.
-sed -i 's/systemsafe(\("perl [^"]*identify_TE_from_mutialign\.pl \)/system(\1/' mitehunter/MITE_Hunter_worker3.pl
-grep -q 'system("perl [^"]*identify_TE_from_mutialign' mitehunter/MITE_Hunter_worker3.pl \
+# This fork (robsyme 0d071bb) wraps worker3's calls in systemsafe(), which dies on any non-zero exit, where
+# the original MITE-Hunter used system() and moved on. Two calls fail by design in step 6:
+#  - identify_TE_from_mutialign.pl die()s to reject a candidate (flanks too alike to be a TE boundary);
+#  - blastall exits non-zero on a low-complexity query ("Could not calculate ungapped Karlin-Altschul
+#    parameters") but still writes temp_blast.out, and a query without hits is skipped.
+# Call both with plain system(). Idempotent.
+W=mitehunter/MITE_Hunter_worker3.pl
+sed -i -e 's/systemsafe(\("perl [^"]*identify_TE_from_mutialign\.pl \)/system(\1/' \
+       -e 's/systemsafe(\("[^"]*blastall \)/system(\1/' "$W"
+grep -q 'system("perl [^"]*identify_TE_from_mutialign' "$W" && ! grep -q 'systemsafe("[^"]*blastall ' "$W" \
   || { echo "MITE-Hunter worker3 patch did not apply"; exit 1; }
 deactivate
 if [ ! -x miteFinder/bin/miteFinder ]; then
