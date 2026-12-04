@@ -1,0 +1,57 @@
+#!/bin/bash
+# Rice (MSU7): run each TIR/MITE tool once on a whole node; record runtime and peak RAM.
+# Array 0-6: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder.
+# Output: $BENCH_ROOT/rice/<tool>/{library.fa, time_v.txt, run.log}
+#   library.fa = the tool's TIR/MITE sequences, headers relabelled for RepeatMasker/lib-test.pl
+set -euo pipefail
+source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
+TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
+TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
+TL_LIB_FILE="${TL_LIB_FILE:-TIR-Learner_FinalAnn_filter.fa}"   # TIR-Learner output scored as the library
+
+OUT="$BENCH_ROOT/rice/$TOOL"; rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
+ln -s "$RICE_GENOME" rice.fa
+echo "host=$(hostname) cpu=$(lscpu | sed -n 's/^Model name:\s*//p') threads=$THREADS tool=$TOOL start=$(date -Is)" > run_info.txt
+T=(/usr/bin/time -v -o time_v.txt)
+
+case $TOOL in
+  v2.5)
+    activate "$ENV_V2"
+    TL25=$(sed -n 's/^TIR-Learner2.5: //p' "$BENCH_ROOT/tl25_path.txt")
+    "${T[@]}" sh "$TL25" -g rice.fa -s Rice -t "$THREADS" > run.log 2>&1
+    RAW=$(find . -name "$TL_LIB_FILE" -print -quit); [ -n "$RAW" ] || RAW=$(find . -name 'TIR-Learner_FinalAnn.fa' -print -quit)
+    FORMAT=tirlearner ;;
+  v3)
+    activate "$ENV_V3"; export GLIBC_TUNABLES=glibc.rtld.execstack=2
+    "${T[@]}" python "$BENCH_ROOT/TIR-Learner-v3/TIR-Learner3/TIR-Learner.py" -f rice.fa -s rice -t "$THREADS" -o "$OUT/result" > run.log 2>&1
+    RAW=result/TIR-Learner-Result/$TL_LIB_FILE; FORMAT=tirlearner ;;
+  v4)
+    activate "$ENV_V4"
+    "${T[@]}" python "$TL_REPO/TIR-Learner4/TIR-Learner.py" -f rice.fa -s rice -t "$THREADS" -o "$OUT/result" > run.log 2>&1
+    RAW=result/TIR-Learner-Result/$TL_LIB_FILE; FORMAT=tirlearner ;;
+  hite)
+    APPT=$(command -v apptainer || command -v singularity)
+    "${T[@]}" "$APPT" run -B "$OUT" -B "$(dirname "$(readlink -f rice.fa)")" "$TOOLS_DIR/HiTE_3.3.3.sif" \
+        python /HiTE/main.py --genome "$(readlink -f rice.fa)" --thread "$THREADS" --out_dir "$OUT/hite_out" \
+        --plant 1 --te_type tir > run.log 2>&1
+    RAW=$(ls hite_out/confident_tir*.fa | head -1); FORMAT=keep_or_mite ;;
+  mitehunter)
+    activate "$ENV_PEERS"
+    "${T[@]}" perl "$TOOLS_DIR/mitehunter/MITE_Hunter_manager.pl" -i rice.fa -g rice -c "$THREADS" -n 5 -S 12345678 > run.log 2>&1
+    cat rice_Step8_*.fa > mitehunter_all.fa; RAW=mitehunter_all.fa; FORMAT=mite ;;
+  mitetracker)
+    activate "$ENV_PEERS"
+    cp -r "$TOOLS_DIR/MITE-Tracker" mt && cd mt
+    "${T[@]}" python3 -m MITETracker -g "$OUT/rice.fa" -w "$THREADS" -j rice > ../run.log 2>&1
+    mv time_v.txt ..; cd ..; RAW=mt/results/rice/all.fasta; FORMAT=mite ;;
+  mitefinder)
+    activate "$ENV_PEERS"
+    MF="$TOOLS_DIR/miteFinder"
+    "${T[@]}" "$MF/bin/miteFinder" -input rice.fa -output mitefinder.fa \
+        -pattern_scoring "$MF/profile/pattern_scoring.txt" -threshold 0.5 > run.log 2>&1
+    RAW=mitefinder.fa; FORMAT=mite ;;
+esac
+
+[ -s "$RAW" ] || { echo "No output library found for $TOOL (expected $RAW)"; exit 1; }
+python "$BENCH_DIR/label_library.py" "$RAW" library.fa --format "$FORMAT" --prefix "$TOOL"
+echo "end=$(date -Is) raw=$RAW sequences=$(grep -c '^>' library.fa)" >> run_info.txt

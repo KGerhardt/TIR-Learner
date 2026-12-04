@@ -1,0 +1,29 @@
+#!/bin/bash
+# Submit a benchmark job with the cluster settings from the config file.
+#   BENCH_CONFIG=config.anvil.sh bash submit.sh timing      # v3 + v4 stage timings, every genome in genomes.tsv
+#   BENCH_CONFIG=config.anvil.sh bash submit.sh r1p4        # R1.4 superfamily counts, fugu + rice, 3 code versions
+#   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
+#   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # RepeatMasker + lib-test.pl for each tool (after rice_tools)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+export BENCH_CONFIG="${BENCH_CONFIG:-config.sh}"
+source "$HERE/$BENCH_CONFIG"
+grep -q FILL_ME "$HERE/$BENCH_CONFIG" && { echo "Fill in the FILL_ME values in $BENCH_CONFIG first."; exit 1; }
+mkdir -p "$BENCH_ROOT/logs"
+
+COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLTIME"
+        --nodes=1 --ntasks=1 --cpus-per-task="$THREADS" --exclusive
+        --output="$BENCH_ROOT/logs/%x_%A_%a.log" --export=ALL,BENCH_CONFIG="$BENCH_CONFIG",BENCH_DIR="$HERE")
+
+case "${1:?job name}" in
+  timing)
+    n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
+    sbatch "${COMMON[@]}" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
+  r1p4)
+    sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array=0-5 "$HERE/r1p4_counts.sbatch" ;;
+  rice_tools)
+    sbatch "${COMMON[@]}" --job-name=tl_rice --array=0-6 "$HERE/rice_tools.sbatch" ;;
+  rice_eval)
+    sbatch "${COMMON[@]}" --job-name=tl_rice_eval --array=0-6 "$HERE/rice_eval.sbatch" ;;
+  *) echo "unknown job: $1"; exit 1 ;;
+esac
