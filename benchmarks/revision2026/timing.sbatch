@@ -7,7 +7,8 @@ set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 source "$BENCH_DIR/common.sh"
 
-mapfile -t LINES < <(grep -v '^\s*\(#\|$\)' "$GENOMES_TSV")
+# TIMING_GENOMES (set by submit.sh shrimp_timing) wins over the config's GENOMES_TSV, which sourcing the config resets
+mapfile -t LINES < <(grep -v '^\s*\(#\|$\)' "${TIMING_GENOMES:-$GENOMES_TSV}")
 idx=$SLURM_ARRAY_TASK_ID
 IFS=$'\t' read -r NAME GENOME SPECIES <<< "${LINES[$((idx / 2))]}"
 VERSION=$([ $((idx % 2)) -eq 0 ] && echo v3 || echo v4)

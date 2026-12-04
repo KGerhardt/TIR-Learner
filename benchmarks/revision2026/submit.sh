@@ -37,7 +37,7 @@ case "${1:?job name}" in
   shrimp_timing)
     need; [ -s "$SHRIMP_TSV" ] || { echo "no $SHRIMP_TSV: run get_shrimp.sh first"; exit 1; }
     [ -n "${ARRAY:-}" ] || once tl_shrimp; n=$(grep -cv '^\s*\(#\|$\)' "$SHRIMP_TSV")
-    GENOMES_TSV="$SHRIMP_TSV" TIMING_SUBDIR=timing_shrimp \
+    TIMING_GENOMES="$SHRIMP_TSV" TIMING_SUBDIR=timing_shrimp \
       sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_shrimp --array="${ARRAY:-0-$((2 * n - 1))}" "$HERE/timing.sbatch" ;;
   r1p4)
     need FUGU_GENOME; [ -n "${ARRAY:-}" ] || once tl_r1p4; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
