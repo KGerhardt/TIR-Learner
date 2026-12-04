@@ -1,0 +1,6 @@
+job=58149365_8
+state=OUT_OF_MEMORY
+elapsed_s=14772
+mem_used=174.47 GB
+mem_limit=177.98 GB
+last_step=Module 4, Step 8: Get FASTA sequences from CNN prediction

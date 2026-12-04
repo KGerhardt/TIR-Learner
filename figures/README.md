@@ -46,7 +46,18 @@ Runs that failed as a result (v3 out of memory on a whole node; recorded on the 
 `benchmarks/revision2026/record_failure.sh`, which writes `failed.txt`) have no step times; the figure
 lists them in a footnote with the failure, memory, step reached and time to failure.
 
-`test/` is the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
+`test/provisional_inputs/` + `test/timing_stages_provisional.*`: the timing_stages layout drawn from the first
+four OSC genomes as pasted from the terminal (CPU rebuilt from rounded core-use %, sizes from
+timing_genomes.tsv, v4 OUTPUT times invented), stamped PROVISIONAL. Layout work on the timing figures happens
+in `test/`:
+```
+cd timing_stages
+python -I plot_timing_stages.py ../timing_sankey/test/provisional_inputs/timing \
+    --sizes ../timing_sankey/test/provisional_inputs/genome_sizes.tsv --threads 48 \
+    --out ../timing_sankey/test/timing_stages_provisional.pdf --note PROVISIONAL
+```
+
+`test/` is also the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
 layout before the VGP runs finished; its rendering is stamped TEST DATA.
 
 ## timing_stages

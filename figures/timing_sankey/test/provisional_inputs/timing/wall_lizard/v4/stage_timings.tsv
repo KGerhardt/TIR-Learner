@@ -1,0 +1,6 @@
+version	stage_id	label	v3_steps	wall_s	cpu_main_s	cpu_children_s	cpu_total_s
+v4	PRE	x	x	1.9	0	10.032	10.032
+v4	TIRVISH	x	x	18.8	0	803.136	803.136
+v4	GRF	x	x	148.1	0	6611.184	6611.184
+v4	CNN	x	x	14.9	0	593.616	593.616
+v4	OUTPUT	x	x	0.1	0	0.14400000000000002	0.14400000000000002
