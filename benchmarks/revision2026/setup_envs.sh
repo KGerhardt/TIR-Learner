@@ -100,11 +100,19 @@ if ! have_env "$ENV_EVAL"; then
       "rust>=1.85" c-compiler hdf5 pkg-config python=3.12 pyfastx bitarray
 fi
 activate "$ENV_EVAL"
-if [ ! -x "$MASKERAIDE_BIN/maskeraide" ]; then
+# Rebuild if there is no build, or it is not a recorded GCC build (e.g. an earlier icc build).
+if [ ! -x "$MASKERAIDE_BIN/maskeraide" ] || ! grep -qi "gcc" "$TOOLS_DIR/maskeraide/COMPILER" 2>/dev/null; then
   [ -s "$MASKERAIDE_PACK" ] || { echo "MASKERAIDE_PACK ($MASKERAIDE_PACK) not found"; exit 1; }
   mkdir -p "$TOOLS_DIR/maskeraide"; tar -xzf "$MASKERAIDE_PACK" -C "$TOOLS_DIR/maskeraide"
   src=$(basename "$MASKERAIDE_PACK" .tar.gz)        # make_pack.sh: maskeraide-<sha>.tar.gz holds maskeraide-<sha>/
-  HDF5_DIR="$CONDA_PREFIX" CARGO_TARGET_DIR="$TOOLS_DIR/maskeraide/target" \
+  # GCC from the eval env, never a site compiler from modules (OSC: CC=icc). MaskerAide's
+  # RepeatMasker-identical output relies on TRF/BLAST built with GCC's default floating point;
+  # icc's default fast math can change scores and so the masks.
+  CC="$(command -v x86_64-conda-linux-gnu-gcc || command -v gcc)"
+  CXX="$(command -v x86_64-conda-linux-gnu-g++ || command -v g++)"
+  echo "MaskerAide build compiler: $("$CC" --version 2>&1 | sed -n 1p)" | tee "$TOOLS_DIR/maskeraide/COMPILER"
+  rm -rf "$TOOLS_DIR/maskeraide/target"                # no objects from an earlier (other-compiler) build
+  CC="$CC" CXX="$CXX" CFLAGS="" CXXFLAGS="" HDF5_DIR="$CONDA_PREFIX" CARGO_TARGET_DIR="$TOOLS_DIR/maskeraide/target" \
       "$TOOLS_DIR/maskeraide/$src/build_pack.sh" "$MASKERAIDE_BIN"
 fi
 mkdir -p "$LIBTEST_DIR/bin"
