@@ -5,7 +5,7 @@
 
 # --- SLURM ---------------------------------------------------------------
 export SLURM_ACCOUNT="FILL_ME"          # your allocation / project code
-export SLURM_PARTITION="FILL_ME"        # Anvil: wholenode ; OSC: cpu
+export SLURM_PARTITION="FILL_ME"        # Anvil: wholenode ; OSC: cpu-exp (48-core Xeon 8268; "cpu" mixes 40-core nodes)
 export THREADS=48                       # thread count used in the manuscript's v3/v4 runs
 export WALLTIME="48:00:00"
 export TIMING_WALLTIME="96:00:00"       # timing jobs (v3 on 4-5 Gb genomes); Anvil wholenode allows 96 h
