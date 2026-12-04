@@ -351,7 +351,8 @@ class blaster:
 			#We put a bunch if info into this function and then filter what we need
 			final_json = {}
 			with multiprocessing.Pool(self.threads, initializer=blast_init, initargs=(self.wd,)) as pool:
-				for og_seqid, this_result, fasta, gff3, keeps in pool.imap_unordered(blast_ref_vs_genome, args):
+				#blast_ref_vs_genome returns (seqid, json, gff3, fasta, keeps); unpacking fasta/gff3 the other way round swapped the two output files
+				for og_seqid, this_result, gff3, fasta, keeps in pool.imap_unordered(blast_ref_vs_genome, args):
 					for seqid in keeps:
 						this_result[seqid]['sequence_kept_after_overlaps'] = keeps[seqid].astype(int).tolist()
 						for i in range(0, keeps[seqid].shape[0]):
