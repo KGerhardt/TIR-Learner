@@ -12,7 +12,7 @@ source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 source "$BENCH_DIR/common.sh"
 HERE="$BENCH_DIR"
 
-GENOMES=(fugu rice); PATHS=("$FUGU_GENOME" "$RICE_GENOME"); SPECIES=(none rice)
+GENOMES=(fugu rice); PATHS=("$FUGU_GENOME" "$RICE_GENOME"); SPECIES=(none none)   # de novo only, as in the rice tool comparison
 VERSIONS=(prefix motif head)
 g=$((SLURM_ARRAY_TASK_ID / 3)); v=$((SLURM_ARRAY_TASK_ID % 3))
 NAME="${GENOMES[$g]}_${VERSIONS[$v]}"
