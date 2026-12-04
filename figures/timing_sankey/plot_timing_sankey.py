@@ -105,14 +105,26 @@ def failures(timing_dir, sizes):
     return out
 
 
-def failure_text(v, g, size, kv, unit, scale):
-    state = {"OUT_OF_MEMORY": "out of memory", "TIMEOUT": "time limit"}.get(kv.get("state", ""), kv.get("state", "failed").lower())
-    m = re.match(r"Module (\d+), Step (\d+)", kv.get("last_step", ""))
-    where = f" in M{m.group(1)}.S{m.group(2)}" if m else ""
-    mem = f" ({kv['mem_used']} of {kv['mem_limit']})" if kv.get("mem_used") and kv.get("mem_limit") else ""
-    sz = f" ({size / scale:.1f} {unit})" if size else ""
-    hours = float(kv.get("elapsed_s", 0) or 0) / 3600
-    return f"{v} on {g}{sz}: {state}{mem}{where} after {hours:.1f} h, so no step times"
+def failure_text(failed, unit, scale):
+    """One footnote sentence per (version, failure state), e.g. 'v3 ran out of memory (178 GB node), so no
+    step times: myotis (2.0 Gb) after 4.1 h in M4.S8; macaque (...) ...'."""
+    groups = {}
+    for v, g, size, kv in failed:
+        groups.setdefault((v, kv.get("state", "FAILED")), []).append((g, size, kv))
+    out = []
+    for (v, state), runs in groups.items():
+        what = {"OUT_OF_MEMORY": "ran out of memory", "TIMEOUT": "hit the time limit"}.get(state, state.lower())
+        limits = {kv.get("mem_limit") for _, _, kv in runs if kv.get("mem_limit")}
+        node = f" ({limits.pop()} node)" if state == "OUT_OF_MEMORY" and len(limits) == 1 else ""
+        items = []
+        for g, size, kv in sorted(runs, key=lambda r: r[1] or 0):
+            m = re.match(r"Module (\d+), Step (\d+)", kv.get("last_step", ""))
+            where = f" in M{m.group(1)}.S{m.group(2)}" if m else ""
+            sz = f" ({size / scale:.1f} {unit})" if size else ""
+            hours = float(kv.get("elapsed_s", 0) or 0) / 3600
+            items.append(f"{g}{sz} after {hours:.1f} h{where}")
+        out.append(f"{v} {what}{node}, so no step times: " + "; ".join(items) + ".")
+    return " ".join(out)
 
 
 def ribbon(ax, x0, y0a, y0b, x1, y1a, y1b, **kw):
@@ -268,8 +280,7 @@ def main():
     fig.text(sx1 - 0.005, hy, "TIR-Learner v4 stages", ha="right", va="bottom", fontsize=7, weight="bold", color=V4_COLOR)
     failed = failures(a.timing_dir, sizes)
     if failed:
-        lines = [failure_text(v, g, s, kv, unit, scale) for v, g, s, kv in failed]
-        fig.text(0.5, 0.004, "Not finished: " + "; ".join(lines) + ".", ha="center", va="bottom",
+        fig.text(0.5, 0.004, "Not finished: " + failure_text(failed, unit, scale), ha="center", va="bottom",
                  fontsize=6, color=INK2, wrap=True)
     if a.note:
         fig.text(0.5, 0.985, a.note, ha="center", va="top", fontsize=7, color="#c00000", weight="bold")
