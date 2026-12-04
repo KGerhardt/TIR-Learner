@@ -48,9 +48,11 @@ layout before the VGP runs finished; its rendering is stamped TEST DATA.
 ## repeat_runtime
 
 Reviewer question on repeat content vs runtime, over the paper's 578 VGP v4 runs (Anvil, `-k 2`).
-A: wall time vs genome size with a Theil-Sen fit (14 s + 108 s per Gb). B: each genome's wall time
-relative to that fit vs TIR candidate density (GRF + TIRvish candidates reaching the CNN, per Mb).
-Spearman rho = 0.51 (vs genome size: 0.09); 97% of genomes run within 2x of the fit.
+Model: log(wall) = b0 + b1 log(size) + b2 log(candidates) (least squares): wall ~ size^0.51 x
+candidates^0.38, R^2 0.88 vs 0.84 for size alone (equivalently size^0.89 x density^0.38).
+A: observed vs predicted wall time. B: added-variable plot for candidates (runtime and candidate count
+each relative to genomes of the same size; slope 0.38, Spearman 0.52). Runtime vs size alone is
+already a paper figure, so it is not repeated here.
 
 ```
 cd repeat_runtime
