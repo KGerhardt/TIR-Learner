@@ -1,6 +1,8 @@
 #!/bin/bash
 # Rice (MSU7): run each TIR/MITE tool once on a whole node; record runtime and peak RAM.
 # Array 0-6: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder.
+# TIR-Learner runs are de novo only (no homology search against the rice reference library), so the
+# versions are compared on the de novo annotation that every genome gets: v2.5/v3 "-s others", v4 no -s.
 # Output: $BENCH_ROOT/rice/<tool>/{library.fa, time_v.txt, run.log}
 #   library.fa = the tool's TIR/MITE sequences, headers relabelled so the mask carries a TIR class for lib-test.py
 set -euo pipefail
@@ -19,17 +21,17 @@ case $TOOL in
   v2.5)
     activate "$ENV_V2"
     TL25=$(sed -n 's/^TIR-Learner2.5: //p' "$BENCH_ROOT/tl25_path.txt")
-    # as EDTA 2.1.0 calls it (EDTA_raw.pl): bash, -l 5000 (max TIR spacer for GRF)
-    "${T[@]}" bash "$TL25" -g rice.fa -s Rice -t "$THREADS" -l 5000 > run.log 2>&1
+    # as EDTA 2.1.0 calls it (EDTA_raw.pl): bash, -l 5000 (max TIR spacer for GRF); -s others = de novo only
+    "${T[@]}" bash "$TL25" -g rice.fa -s others -t "$THREADS" -l 5000 > run.log 2>&1
     RAW=$(find . -name "$TL_LIB_FILE" -print -quit); [ -n "$RAW" ] || RAW=$(find . -name 'TIR-Learner_FinalAnn.fa' -print -quit)
     FORMAT=tirlearner ;;
   v3)
     activate "$ENV_V3"; export GLIBC_TUNABLES=glibc.rtld.execstack=2
-    "${T[@]}" python "$BENCH_ROOT/TIR-Learner-v3/TIR-Learner3/TIR-Learner.py" -f rice.fa -s rice -t "$THREADS" -o "$OUT/result" > run.log 2>&1
+    "${T[@]}" python "$BENCH_ROOT/TIR-Learner-v3/TIR-Learner3/TIR-Learner.py" -f rice.fa -s others -t "$THREADS" -o "$OUT/result" > run.log 2>&1
     RAW=result/TIR-Learner-Result/$TL_LIB_FILE; FORMAT=tirlearner ;;
   v4)
     activate "$ENV_V4"
-    "${T[@]}" python "$TL_REPO/TIR-Learner4/TIR-Learner.py" -f rice.fa -s rice -t "$THREADS" -o "$OUT/result" > run.log 2>&1
+    "${T[@]}" python "$TL_REPO/TIR-Learner4/TIR-Learner.py" -f rice.fa -t "$THREADS" -o "$OUT/result" > run.log 2>&1
     RAW=result/TIR-Learner-Result/$TL_LIB_FILE; FORMAT=tirlearner ;;
   hite)
     APPT=$(command -v apptainer || command -v singularity)
