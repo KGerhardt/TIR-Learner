@@ -1,0 +1,23 @@
+	Command being timed: "python /mnt/d/kenji_side_hustles/TIR-Learner-v3-timing/TIR-Learner3/TIR-Learner.py -f slice5M.fa -s others -t 16 -o /tmp/claude-1000/s/787156848030/scratchpad/plot_test/timing/slice5M/v3/result"
+	User time (seconds): 313.28
+	System time (seconds): 3.49
+	Percent of CPU this job got: 251%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:05.78
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 784804
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 799372
+	Voluntary context switches: 17687
+	Involuntary context switches: 1339
+	Swaps: 0
+	File system inputs: 2766
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -1,10 +1,11 @@
 """Stage-timing figure: v3 steps (left) linked to the v4 stages that now do that work (right),
 flanked by one small panel per step with every genome plotted (wall time, then core use).
 
-    python plot_timing_sankey.py $BENCH_ROOT/timing --genomes $BENCH_ROOT/genomes.tsv --threads 48 --out timing_sankey.pdf
+    python plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 --out output/timing_sankey.pdf
 
 Reads <timing_dir>/<genome>/<v3|v4>/stage_timings.tsv (de novo runs: v3 Module 4, v4 without -s).
-Genome sizes are summed from the FASTA files in genomes.tsv (cached in <out>.sizes.tsv).
+Genome sizes (bp) come from --sizes (name<TAB>bp), or are summed from the FASTA files listed in
+--genomes (genomes.tsv) and written to <out>.sizes.tsv.
 Wall panels share one log axis on both sides; core use = CPU seconds / (wall seconds x threads).
 """
 import argparse
@@ -91,13 +92,18 @@ def ribbon(ax, x0, y0a, y0b, x1, y1a, y1b, **kw):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("timing_dir")
-    ap.add_argument("--genomes", required=True, help="genomes.tsv (name, fasta, species)")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--sizes", help="genome_sizes.tsv: name<TAB>size in bp")
+    src.add_argument("--genomes", help="genomes.tsv (name, fasta, species): sizes summed from the FASTA files")
     ap.add_argument("--threads", type=int, required=True)
     ap.add_argument("--out", default="timing_sankey.pdf")
     ap.add_argument("--note", default="", help="caption line printed above the figure (e.g. TEST DATA ...)")
     a = ap.parse_args()
 
-    sizes = genome_sizes(a.genomes, os.path.splitext(a.out)[0] + ".sizes.tsv")
+    if a.sizes:
+        sizes = {r[0]: int(r[1]) for r in csv.reader(open(a.sizes), delimiter="\t") if r and not r[0].startswith("#")}
+    else:
+        sizes = genome_sizes(a.genomes, os.path.splitext(a.out)[0] + ".sizes.tsv")
     data = load(a.timing_dir, sizes, a.threads)
     gb = max(sizes.values()) >= 1e8
     unit, scale = ("Gb", 1e9) if gb else ("Mb", 1e6)

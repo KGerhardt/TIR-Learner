@@ -1,0 +1,8 @@
+version	stage_id	stage	v3_steps	wall_s	cpu_main_s	cpu_children_s	cpu_total_s
+v4	PRE	directory prep, genome scan and split	PRE	0.031	0.015	0.020	0.034
+v4	TIRVISH	TIRvish search + filters, per chunk	M2/M4.S1-S2	0.799	0.075	0.861	0.937
+v4	GRF	GRF search + filters, per chunk	M2/M4.S3-S4	1.095	0.081	6.751	6.832
+v4	CNN	CNN batches: prepare, predict, check TIR/TSD, resolve overlaps	M3.S1-S4 / M4.S5-S9 + POST step 4	0.424	0.044	4.268	4.313
+v4	OUTPUT	compress and move outputs, clean up	POST output + CKPT	0.003	0.001	0.002	0.003
+v4	CKPT	checkpoint I/O (all steps)	CKPT	0.000	0.000	0.000	0.000
+v4	TOTAL	whole run (from timer start)	TOTAL	2.352	0.216	11.903	12.119
