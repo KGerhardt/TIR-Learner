@@ -93,7 +93,7 @@ if ! conda env list | grep -q "^$ENV_EVAL "; then
       "rust>=1.85" c-compiler hdf5 pkg-config python=3.12 pyfastx bitarray
 fi
 conda activate "$ENV_EVAL"
-if [ ! -x "$MASKERAIDE_BIN/rmfast" ]; then
+if [ ! -x "$MASKERAIDE_BIN/maskeraide" ]; then
   [ -s "$MASKERAIDE_PACK" ] || { echo "MASKERAIDE_PACK ($MASKERAIDE_PACK) not found"; exit 1; }
   mkdir -p "$TOOLS_DIR/maskeraide"; tar -xzf "$MASKERAIDE_PACK" -C "$TOOLS_DIR/maskeraide"
   src=$(tar -tzf "$MASKERAIDE_PACK" | head -n 1 | cut -d/ -f1)
@@ -105,12 +105,12 @@ EDTA_RAW="https://raw.githubusercontent.com/oushujun/EDTA/$EDTA_COMMIT"
 [ -s "$LIBTEST_DIR/lib-test.py" ] || curl -fsSL -o "$LIBTEST_DIR/lib-test.py" "$EDTA_RAW/lib-test.py"
 [ -s "$LIBTEST_DIR/bin/TE_Sequence_Ontology.txt" ] || \
   curl -fsSL -o "$LIBTEST_DIR/bin/TE_Sequence_Ontology.txt" "$EDTA_RAW/bin/TE_Sequence_Ontology.txt"
-# Warm-up and smoke test: rmfast fills MASKERAIDE_HOME (matrices, Dfam root) once here, so the
+# Warm-up and smoke test: maskeraide fills MASKERAIDE_HOME (matrices, Dfam root) once here, so the
 # eval array tasks don't all download it; lib-test.py then scores the slice.
 export MASKERAIDE_HOME; W="$BENCH_ROOT/eval_smoke"; rm -rf "$W"; mkdir -p "$W"; cd "$W"
 python -c "import pyfastx; s = pyfastx.Fasta('$RICE_GENOME', build_index=False); n, q = next(iter(s)); print('>' + n); print(q[:200000])" > slice.fa
-"$MASKERAIDE_BIN/rmfast" -pa 2 -q -no_is -norna -nolow -div 40 -cutoff 225 \
-    -lib "$BENCH_ROOT/data/rice/rice7.0.1.liban.TIR" slice.fa > rmfast.log 2>&1
+"$MASKERAIDE_BIN/maskeraide" -pa 2 -q -no_is -norna -nolow -div 40 -cutoff 225 \
+    -lib "$BENCH_ROOT/data/rice/rice7.0.1.liban.TIR" slice.fa > maskeraide.log 2>&1
 zcat "$RICE_STD_OUT" | awk 'NR <= 3 || ($5 == "Chr1" && $7 <= 200000)' > std_slice.out
 python -I "$LIBTEST_DIR/lib-test.py" --genome slice.fa --test slice.fa.out --reference std_slice.out > libtest.log 2>&1
 grep "^slice.fa.out.tir.lib.report" slice.fa.out.repeatmasker.lib.report \

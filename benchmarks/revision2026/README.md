@@ -73,7 +73,7 @@ CPU seconds ÷ (wall seconds × threads).
 - TIR-Learner output scored in the accuracy test: `TIR-Learner_FinalAnn_filter.fa`
   (set `TL_LIB_FILE` to use `TIR-Learner_FinalAnn.fa` instead).
 - Accuracy follows the EDTA benchmark (Ou et al. 2019). Each tool's library masks the genome
-  with `-q -no_is -norna -nolow -div 40 -cutoff 225`, using MaskerAide (`rmfast`), whose output
+  with `-q -no_is -norna -nolow -div 40 -cutoff 225`, using MaskerAide , whose output
   is byte-identical to RepeatMasker's. `lib-test.py` then compares that mask, base by base, with
   the curated standard. Its TIR category includes MITE hits.
 - `label_library.py` relabels FASTA headers so the mask records a TIR class.

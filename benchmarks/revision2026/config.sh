@@ -29,7 +29,7 @@ export WFA2PY_WHEEL_URL="https://github.com/KGerhardt/wfa2-py/releases/download/
 
 # --- Accuracy scoring (OSC) ----------------------------------------------
 export MASKERAIDE_PACK="FILL_ME"        # maskeraide-<sha>.tar.gz from MaskerAide's tools/make_pack.sh (scp it over)
-export MASKERAIDE_BIN="$TOOLS_DIR/maskeraide/bin"     # rmfast, trf-server (built by setup_envs.sh)
+export MASKERAIDE_BIN="$TOOLS_DIR/maskeraide/bin"     # maskeraide, trf-server (built by setup_envs.sh)
 export MASKERAIDE_HOME="$BENCH_ROOT/maskeraide_home"  # shared data dir, filled once by setup_envs.sh
 export EDTA_COMMIT="1863b32"            # oushujun/EDTA revision for lib-test.py (and the rice standard)
 export LIBTEST_DIR="$TOOLS_DIR/edta-libtest"          # lib-test.py + bin/TE_Sequence_Ontology.txt
