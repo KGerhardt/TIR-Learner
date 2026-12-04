@@ -114,6 +114,12 @@ if [ ! -s mitehunter/MITE_Hunter_manager.pl ]; then
       -b "$(command -v blastall)" -m "$(command -v mdust)" -M "$(command -v muscle)" > installer.log 2>&1)
   [ -s mitehunter/MITE_Hunter_manager.pl ] || { echo "MITE-Hunter install failed; see $TOOLS_DIR/mitehunter/installer.log"; exit 1; }
 fi
+# identify_TE_from_mutialign.pl die()s by design to reject a candidate (flanks too alike to be a TE boundary);
+# this fork (robsyme 0d071bb) wraps the call in systemsafe(), so the first rejection ended the whole run in
+# step 6. Call it with plain system(), as a rejection is meant to be skipped. Idempotent.
+sed -i 's/systemsafe(\("perl [^"]*identify_TE_from_mutialign\.pl \)/system(\1/' mitehunter/MITE_Hunter_worker3.pl
+grep -q 'system("perl [^"]*identify_TE_from_mutialign' mitehunter/MITE_Hunter_worker3.pl \
+  || { echo "MITE-Hunter worker3 patch did not apply"; exit 1; }
 deactivate
 if [ ! -x miteFinder/bin/miteFinder ]; then
   [ -d miteFinder ] || git clone --branch v3.0 --depth 1 https://github.com/screamer/miteFinder.git

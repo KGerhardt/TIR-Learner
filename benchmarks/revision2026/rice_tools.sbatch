@@ -12,9 +12,16 @@ TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
 TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
 TL_LIB_FILE="${TL_LIB_FILE:-TIR-Learner_FinalAnn_filter.fa}"   # TIR-Learner output scored as the library
 
-OUT="$BENCH_ROOT/rice/$TOOL"; rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
-ln -s "$RICE_GENOME" rice.fa
-echo "host=$(hostname) cpu=$(lscpu | sed -n 's/^Model name:\s*//p') threads=$THREADS tool=$TOOL start=$(date -Is)" > run_info.txt
+OUT="$BENCH_ROOT/rice/$TOOL"
+# MH_STEPS (MITE-Hunter only): resume a run in place from a later step, e.g. MH_STEPS=678; the earlier
+# part's time_v.txt is kept as time_v_part1.txt (runtime = both parts).
+MH_STEPS="${MH_STEPS:-12345678}"
+if [ "$TOOL" = mitehunter ] && [ "$MH_STEPS" != 12345678 ]; then
+  cd "$OUT"; [ -s time_v.txt ] && mv time_v.txt time_v_part1.txt; [ -s run.log ] && mv run.log run_part1.log
+else
+  rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"; ln -s "$RICE_GENOME" rice.fa
+fi
+echo "host=$(hostname) cpu=$(lscpu | sed -n 's/^Model name:\s*//p') threads=$THREADS tool=$TOOL steps=$MH_STEPS start=$(date -Is)" >> run_info.txt
 T=(/usr/bin/time -v -o time_v.txt)
 
 case $TOOL in
@@ -41,7 +48,7 @@ case $TOOL in
     RAW=$(ls hite_out/confident_tir*.fa | sed -n 1p); FORMAT=keep_or_mite ;;
   mitehunter)
     activate "$ENV_PEERS"
-    "${T[@]}" perl "$TOOLS_DIR/mitehunter/MITE_Hunter_manager.pl" -i rice.fa -g rice -c "$THREADS" -n 5 -S 12345678 > run.log 2>&1
+    "${T[@]}" perl "$TOOLS_DIR/mitehunter/MITE_Hunter_manager.pl" -i rice.fa -g rice -c "$THREADS" -n 5 -S "$MH_STEPS" > run.log 2>&1
     cat rice_Step8_*.fa > mitehunter_all.fa; RAW=mitehunter_all.fa; FORMAT=mite ;;
   mitetracker)
     activate "$ENV_PEERS"
