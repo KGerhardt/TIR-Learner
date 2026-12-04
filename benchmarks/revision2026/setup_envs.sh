@@ -79,11 +79,26 @@ if ! have_env "$ENV_PEERS"; then
   # MITE-Tracker: python3, biopython, pandas, BLAST+, vsearch, cd-hit
   # MITE-Hunter (original Han & Wessler code): perl, legacy BLAST (blastall/formatdb), muscle 3.8
   "$MAMBA" create -y $(env_flag "$ENV_PEERS") -c conda-forge -c bioconda \
-      python=3.10 biopython pandas blast vsearch cd-hit blast-legacy "muscle=3.8" perl make cxx-compiler
+      python=3.10 "biopython=1.79" pandas blast vsearch cd-hit blast-legacy "muscle=3.8" mdust perl make cxx-compiler
+fi
+# Envs made before these pins: MITE-Tracker imports Bio.SeqUtils.GC (removed in Biopython 1.80);
+# MITE-Hunter's installer needs mdust.
+activate "$ENV_PEERS"
+if ! python -c "import Bio, sys; sys.exit(Bio.__version__ != '1.79')" 2>/dev/null || ! command -v mdust > /dev/null; then
+  deactivate
+  "$MAMBA" install -y $(env_flag "$ENV_PEERS") -c conda-forge -c bioconda "biopython=1.79" mdust
+  activate "$ENV_PEERS"
 fi
 cd "$TOOLS_DIR"
 [ -d MITE-Tracker ] || git clone https://github.com/INTABiotechMJ/MITE-Tracker.git
 [ -d mitehunter ]   || git clone https://github.com/robsyme/mitehunter.git
+# MITE-Hunter ships *.npl templates; its installer writes the runnable *.pl with tool paths filled in.
+if [ ! -s mitehunter/MITE_Hunter_manager.pl ]; then
+  (cd mitehunter && perl MITE_Hunter_Installer.pl -d "$TOOLS_DIR/mitehunter/" -f "$(command -v formatdb)" \
+      -b "$(command -v blastall)" -m "$(command -v mdust)" -M "$(command -v muscle)" > installer.log 2>&1)
+  [ -s mitehunter/MITE_Hunter_manager.pl ] || { echo "MITE-Hunter install failed; see $TOOLS_DIR/mitehunter/installer.log"; exit 1; }
+fi
+deactivate
 if [ ! -x miteFinder/bin/miteFinder ]; then
   [ -d miteFinder ] || git clone --branch v3.0 --depth 1 https://github.com/screamer/miteFinder.git
   (activate "$ENV_PEERS" && cd miteFinder && make)

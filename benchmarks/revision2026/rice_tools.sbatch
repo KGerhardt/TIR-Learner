@@ -19,7 +19,8 @@ case $TOOL in
   v2.5)
     activate "$ENV_V2"
     TL25=$(sed -n 's/^TIR-Learner2.5: //p' "$BENCH_ROOT/tl25_path.txt")
-    "${T[@]}" sh "$TL25" -g rice.fa -s Rice -t "$THREADS" > run.log 2>&1
+    # as EDTA 2.1.0 calls it (EDTA_raw.pl): bash, -l 5000 (max TIR spacer for GRF)
+    "${T[@]}" bash "$TL25" -g rice.fa -s Rice -t "$THREADS" -l 5000 > run.log 2>&1
     RAW=$(find . -name "$TL_LIB_FILE" -print -quit); [ -n "$RAW" ] || RAW=$(find . -name 'TIR-Learner_FinalAnn.fa' -print -quit)
     FORMAT=tirlearner ;;
   v3)
