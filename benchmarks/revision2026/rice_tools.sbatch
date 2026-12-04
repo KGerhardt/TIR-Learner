@@ -45,6 +45,9 @@ case $TOOL in
     cat rice_Step8_*.fa > mitehunter_all.fa; RAW=mitehunter_all.fa; FORMAT=mite ;;
   mitetracker)
     activate "$ENV_PEERS"
+    # MITE-Tracker calls ./vsearch-2.7.1/bin/vsearch only at clustering, ~30 min in: check it up front
+    [ -x "$TOOLS_DIR/MITE-Tracker/vsearch-2.7.1/bin/vsearch" ] \
+      || { echo "no $TOOLS_DIR/MITE-Tracker/vsearch-2.7.1/bin/vsearch: run setup_envs.sh" | tee run.log; exit 1; }
     cp -r "$TOOLS_DIR/MITE-Tracker" mt && cd mt
     "${T[@]}" python3 -m MITETracker -g "$OUT/rice.fa" -w "$THREADS" -j rice > ../run.log 2>&1
     mv time_v.txt ..; cd ..; RAW=mt/results/rice/all.fasta; FORMAT=mite ;;
