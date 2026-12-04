@@ -19,14 +19,15 @@ import re
 import sys
 
 V3_BATCH = 32
-STEPS = re.compile(r"\b(\d+)/(\d+)\b")
+STEPS = re.compile(r"(?<![\d/])(\d+)/(\d+)(?![\d/])")
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")         # Keras 3 colours its progress bar
 
 
 def keras_line(log):
     """Batches in the last completed Keras progress line of a v3 run.log, or None."""
     if not os.path.exists(log):
         return None
-    text = open(log, errors="replace").read().replace("\r", "\n")
+    text = ANSI.sub("", open(log, errors="replace").read()).replace("\r", "\n").replace("\b", "")
     best = None
     for line in text.split("\n"):
         if "/step" not in line:
