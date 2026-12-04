@@ -27,16 +27,16 @@ V3_STEPS = [("PRE", "scan genome"), ("M4.S1", "run TIRvish"), ("M4.S2", "parse T
             ("M4.S3", "run GRF"), ("M4.S4", "parse GRF hits"), ("M4.S5", "merge TIRvish + GRF"),
             ("M4.S6", "encode for CNN"), ("M4.S7", "CNN predict"), ("M4.S8", "fetch sequences"),
             ("M4.S9", "check TIR + TSD"), ("M4.S10", "save module result"),
-            ("POST", "remove overlaps, write"), ("CKPT", "checkpoint I/O")]
+            ("POST", "remove overlaps, write")]
 V4_STAGES = [("PRE", "scan + split genome"), ("TIRVISH", "TIRvish + filters"), ("GRF", "GRF + filters"),
-             ("CNN", "CNN + TIR/TSD checks\n+ overlap removal"), ("OUTPUT", "write outputs"),
-             ("CKPT", "checkpoint I/O")]
+             ("CNN", "CNN + TIR/TSD checks\n+ overlap removal"), ("OUTPUT", "write outputs")]
+# Checkpoint I/O is not drawn (v3 ~1-3 s, v4 0 s); it is still counted in the whole-run row.
 # Where each v3 step's work happens in v4. Ribbons that rise (M4.S9, POST) are work v4 does earlier.
 EDGES = {"PRE": ["PRE"], "M4.S1": ["TIRVISH"], "M4.S2": ["TIRVISH"], "M4.S3": ["GRF"], "M4.S4": ["GRF"],
          "M4.S5": ["TIRVISH", "GRF"],            # v4 dereplicates within each tool's chunks
          "M4.S6": ["CNN"], "M4.S7": ["CNN"], "M4.S8": ["CNN"],
          "M4.S9": ["TIRVISH", "GRF", "CNN"],     # generic TIR check now per chunk; family checks in CNN
-         "M4.S10": ["OUTPUT"], "POST": ["CNN", "OUTPUT"], "CKPT": ["CKPT"]}
+         "M4.S10": ["OUTPUT"], "POST": ["CNN", "OUTPUT"]}
 
 
 def fasta_size(path):
