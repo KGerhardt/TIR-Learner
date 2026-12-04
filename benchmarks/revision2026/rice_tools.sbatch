@@ -35,7 +35,7 @@ case $TOOL in
     "${T[@]}" "$APPT" run -B "$OUT" -B "$(dirname "$(readlink -f rice.fa)")" "$TOOLS_DIR/HiTE_3.3.3.sif" \
         python /HiTE/main.py --genome "$(readlink -f rice.fa)" --thread "$THREADS" --out_dir "$OUT/hite_out" \
         --plant 1 --te_type tir > run.log 2>&1
-    RAW=$(ls hite_out/confident_tir*.fa | head -1); FORMAT=keep_or_mite ;;
+    RAW=$(ls hite_out/confident_tir*.fa | sed -n 1p); FORMAT=keep_or_mite ;;
   mitehunter)
     activate "$ENV_PEERS"
     "${T[@]}" perl "$TOOLS_DIR/mitehunter/MITE_Hunter_manager.pl" -i rice.fa -g rice -c "$THREADS" -n 5 -S 12345678 > run.log 2>&1

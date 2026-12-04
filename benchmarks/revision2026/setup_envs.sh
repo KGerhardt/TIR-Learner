@@ -103,7 +103,7 @@ activate "$ENV_EVAL"
 if [ ! -x "$MASKERAIDE_BIN/maskeraide" ]; then
   [ -s "$MASKERAIDE_PACK" ] || { echo "MASKERAIDE_PACK ($MASKERAIDE_PACK) not found"; exit 1; }
   mkdir -p "$TOOLS_DIR/maskeraide"; tar -xzf "$MASKERAIDE_PACK" -C "$TOOLS_DIR/maskeraide"
-  src=$(tar -tzf "$MASKERAIDE_PACK" | head -n 1 | cut -d/ -f1)
+  src=$(basename "$MASKERAIDE_PACK" .tar.gz)        # make_pack.sh: maskeraide-<sha>.tar.gz holds maskeraide-<sha>/
   HDF5_DIR="$CONDA_PREFIX" CARGO_TARGET_DIR="$TOOLS_DIR/maskeraide/target" \
       "$TOOLS_DIR/maskeraide/$src/build_pack.sh" "$MASKERAIDE_BIN"
 fi

@@ -60,7 +60,8 @@ require() {
 }
 
 # An env is a name (conda's envs dir) or a path (prefix env); these handle both.
-have_env() { if [[ "$1" == /* ]]; then [ -d "$1/conda-meta" ]; else conda env list | grep -q "^$1 "; fi; }
+# (grep without -q reads all input: with pipefail, grep -q exiting early SIGPIPEs conda -> false "missing")
+have_env() { if [[ "$1" == /* ]]; then [ -d "$1/conda-meta" ]; else conda env list | grep "^$1 " > /dev/null; fi; }
 env_flag() { if [[ "$1" == /* ]]; then echo "-p $1"; else echo "-n $1"; fi; }
 
 # conda (de)activation runs each env's activate.d/deactivate.d scripts; some (EDTA's env:
