@@ -1,5 +1,6 @@
 """Stage-timing figure: v3 steps (left) linked to the v4 stages that now do that work (right),
 flanked by one small panel per step with every genome plotted (wall time, then core use).
+Whole-run times are not drawn (the paper's other figures show them); checkpoint I/O is not drawn either.
 
     python plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 --out output/timing_sankey.pdf
 
@@ -30,7 +31,7 @@ V3_STEPS = [("PRE", "scan genome"), ("M4.S1", "run TIRvish"), ("M4.S2", "parse T
             ("POST", "remove overlaps, write")]
 V4_STAGES = [("PRE", "scan + split genome"), ("TIRVISH", "TIRvish + filters"), ("GRF", "GRF + filters"),
              ("CNN", "CNN + TIR/TSD checks\n+ overlap removal"), ("OUTPUT", "write outputs")]
-# Checkpoint I/O is not drawn (v3 ~1-3 s, v4 0 s); it is still counted in the whole-run row.
+# Checkpoint I/O is not drawn (v3 ~1-3 s, v4 0 s).
 # Where each v3 step's work happens in v4. Ribbons that rise (M4.S9, POST) are work v4 does earlier.
 EDGES = {"PRE": ["PRE"], "M4.S1": ["TIRVISH"], "M4.S2": ["TIRVISH"], "M4.S3": ["GRF"], "M4.S4": ["GRF"],
          "M4.S5": ["TIRVISH", "GRF"],            # v4 dereplicates within each tool's chunks
@@ -63,7 +64,7 @@ def genome_sizes(genomes_tsv, cache):
 
 
 def load(timing_dir, sizes, threads):
-    """{version: {stage_id: [(size_bp, wall_s, core_use or None), ...]}} plus TOTAL."""
+    """{version: {stage_id: [(size_bp, wall_s, core_use or None), ...]}}."""
     data = {"v3": {}, "v4": {}}
     for g in sorted(os.listdir(timing_dir)):
         for v in ("v3", "v4"):
@@ -109,7 +110,8 @@ def main():
     unit, scale = ("Gb", 1e9) if gb else ("Mb", 1e6)
     xmax = max(sizes.values()) / scale * 1.05
 
-    walls = [w for v in data for k in data[v] for _, w, _ in data[v][k] if w > 0]
+    drawn = {"v3": {k for k, _ in V3_STEPS}, "v4": {k for k, _ in V4_STAGES}}
+    walls = [w for v in data for k in data[v] if k in drawn[v] for _, w, _ in data[v][k] if w > 0]
     ylo = 10 ** math.floor(math.log10(min(walls)))
     yhi = 10 ** math.ceil(math.log10(max(walls)))
 
@@ -121,7 +123,7 @@ def main():
     # columns (figure fractions): v3 use | v3 wall | sankey | v4 wall | v4 use
     COL = {"u3": (0.055, 0.115), "w3": (0.155, 0.300), "sk": (0.305, 0.695),
            "w4": (0.700, 0.845), "u4": (0.885, 0.945)}
-    TOP, BOT, TOT_H, GAP = 0.935, 0.115, 0.055, 0.045     # steps band, whole-run row below it
+    TOP, BOT = 0.935, 0.045     # band the step rows fill
 
     def rows(n):
         h = (TOP - BOT) / n
@@ -164,23 +166,17 @@ def main():
 
     # step rows
     r3, r4 = rows(len(V3_STEPS)), rows(len(V4_STAGES))
-    for (sid, _), (y, h) in zip(V3_STEPS, r3):
-        pts = data["v3"].get(sid, [])
-        panel("w3", y, h, pts, "wall", V3_COLOR, "left")
-        panel("u3", y, h, pts, "use", V3_COLOR, "left")
-    for (sid, _), (y, h) in zip(V4_STAGES, r4):
-        pts = data["v4"].get(sid, [])
-        panel("w4", y, h, pts, "wall", V4_COLOR, "right")
-        panel("u4", y, h, pts, "use", V4_COLOR, "right")
-
-    # whole-run row
-    ty = BOT - GAP - TOT_H
-    for v, wc, uc, side, color in (("v3", "w3", "u3", "left", V3_COLOR), ("v4", "w4", "u4", "right", V4_COLOR)):
-        pts = data[v].get("TOTAL", [])
-        aw = panel(wc, ty, TOT_H / 0.76, pts, "wall", color, side, bottom=True)
-        au = panel(uc, ty, TOT_H / 0.76, pts, "use", color, side, bottom=True)
-        aw.set_xlabel(f"genome size ({unit})", labelpad=1)
-        au.set_xlabel(f"({unit})", labelpad=1)
+    # x tick labels and axis titles only on each side's bottom row
+    for steps, rr, v, wc, uc, side, color in ((V3_STEPS, r3, "v3", "w3", "u3", "left", V3_COLOR),
+                                               (V4_STAGES, r4, "v4", "w4", "u4", "right", V4_COLOR)):
+        for i, ((sid, _), (y, h)) in enumerate(zip(steps, rr)):
+            last = i == len(steps) - 1
+            pts = data[v].get(sid, [])
+            aw = panel(wc, y, h, pts, "wall", color, side, bottom=last)
+            au = panel(uc, y, h, pts, "use", color, side, bottom=last)
+            if last:
+                aw.set_xlabel(f"genome size ({unit})", labelpad=1)
+                au.set_xlabel(f"({unit})", labelpad=1)
 
     # sankey
     sx0, sx1 = COL["sk"]
@@ -230,7 +226,6 @@ def main():
         fig.text((x0 + x1) / 2, hy, txt, ha=ha, va="bottom", fontsize=6, color=INK2)
     fig.text(sx0 + 0.005, hy, "TIR-Learner v3 steps", ha="left", va="bottom", fontsize=7, weight="bold", color=V3_COLOR)
     fig.text(sx1 - 0.005, hy, "TIR-Learner v4 stages", ha="right", va="bottom", fontsize=7, weight="bold", color=V4_COLOR)
-    fig.text((sx0 + sx1) / 2, ty + TOT_H / 2, "whole run", ha="center", va="center", fontsize=6.5, weight="bold")
     if a.note:
         fig.text(0.5, 0.985, a.note, ha="center", va="top", fontsize=7, color="#c00000", weight="bold")
     fig.savefig(a.out, dpi=300)

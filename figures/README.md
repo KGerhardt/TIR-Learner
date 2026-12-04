@@ -32,8 +32,8 @@ Plotting environment: `conda create -n tl-plot -c conda-forge python=3.12 matplo
 
 v3's de novo steps (left) linked to the v4 stages that now do that work (right). Each step has a
 wall-time panel (log axis shared by both sides) and a core-use panel, with every genome plotted against
-genome size; a whole-run row sits at the bottom. Checkpoint I/O is not drawn as a step (v3 ~1-3 s,
-v4 0 s) but is included in the whole-run times. Runs: OSC Pitzer `cpu-exp`, whole 48-core node
+genome size. Not drawn: whole-run times (shown by the paper's speedup figures) and checkpoint I/O
+(v3 ~1-3 s, v4 0 s). Runs: OSC Pitzer `cpu-exp`, whole 48-core node
 (Xeon Platinum 8268) per run, v3 `-s others`, v4 without `-s`.
 
 ```
