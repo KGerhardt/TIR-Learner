@@ -6,6 +6,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
+source "$HERE/common.sh"
 require BENCH_ROOT
 VGP_COMMIT="ca00d26"      # VGP/vgp-phase1, 2025-12-23
 TABLE_URL="https://raw.githubusercontent.com/VGP/vgp-phase1/$VGP_COMMIT/URL.download.table.tsv"

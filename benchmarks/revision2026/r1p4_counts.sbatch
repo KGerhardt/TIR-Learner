@@ -9,6 +9,7 @@
 # Output: $BENCH_ROOT/r1p4/<genome>_<version>/superfamily_counts.tsv
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
+source "$BENCH_DIR/common.sh"
 HERE="$BENCH_DIR"
 
 GENOMES=(fugu rice); PATHS=("$FUGU_GENOME" "$RICE_GENOME"); SPECIES=(none rice)

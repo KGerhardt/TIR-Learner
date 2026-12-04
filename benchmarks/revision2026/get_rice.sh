@@ -11,6 +11,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
+source "$HERE/common.sh"
 require BENCH_ROOT
 OUT="$BENCH_ROOT/data/rice"; mkdir -p "$OUT"; cd "$OUT"
 

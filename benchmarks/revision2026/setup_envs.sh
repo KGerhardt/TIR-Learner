@@ -7,6 +7,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
+source "$HERE/common.sh"
 require BENCH_ROOT CONDA_ROOT
 CLUSTER="${1:?usage: setup_envs.sh anvil|osc}"
 mkdir -p "$BENCH_ROOT" "$TOOLS_DIR"

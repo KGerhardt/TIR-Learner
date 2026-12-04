@@ -5,6 +5,7 @@
 #   library.fa = the tool's TIR/MITE sequences, headers relabelled so the mask carries a TIR class for lib-test.py
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
+source "$BENCH_DIR/common.sh"
 TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
 TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
 TL_LIB_FILE="${TL_LIB_FILE:-TIR-Learner_FinalAnn_filter.fa}"   # TIR-Learner output scored as the library

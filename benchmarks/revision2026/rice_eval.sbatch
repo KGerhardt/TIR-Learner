@@ -7,6 +7,7 @@
 # Output: $BENCH_ROOT/rice/<tool>/eval/<tool>.out.repeatmasker.lib.report (+ confusion matrix)
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
+source "$BENCH_DIR/common.sh"
 TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
 TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
 DIR="$BENCH_ROOT/rice/$TOOL"

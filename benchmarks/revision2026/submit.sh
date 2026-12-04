@@ -8,6 +8,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_CONFIG="${BENCH_CONFIG:-config.sh}"
 source "$HERE/$BENCH_CONFIG"
+source "$HERE/common.sh"
 need() {  # refuse to submit while a setting this job uses is still FILL_ME
   require SLURM_ACCOUNT SLURM_PARTITION BENCH_ROOT CONDA_ROOT "$@"
   mkdir -p "$BENCH_ROOT/logs"

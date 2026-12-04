@@ -4,6 +4,7 @@
 # Output: $BENCH_ROOT/timing/<genome>/<version>/  (stage_timings.tsv, time_v.txt, run.log)
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
+source "$BENCH_DIR/common.sh"
 
 mapfile -t LINES < <(grep -v '^\s*\(#\|$\)' "$GENOMES_TSV")
 idx=$SLURM_ARRAY_TASK_ID
