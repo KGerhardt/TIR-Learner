@@ -16,8 +16,8 @@ export TOOLS_DIR="$BENCH_ROOT/tools"            # peer tools built from source (
 
 # --- Inputs --------------------------------------------------------------
 export GENOMES_TSV="$BENCH_ROOT/genomes.tsv"    # Anvil timing: name<TAB>/path/genome.fa<TAB>species(rice|maize|none)
-export RICE_GENOME="FILL_ME"            # OSC: RICE_GENOME_MSU7.fa
-export RICE_STD_OUT="FILL_ME"           # OSC: Rice_MSU7.fasta.std7.0.0.out.txt (RepeatMasker .out of the curated library)
+export RICE_GENOME="$BENCH_ROOT/data/rice/RICE_GENOME_MSU7.fa"                 # get_rice.sh downloads both
+export RICE_STD_OUT="$BENCH_ROOT/data/rice/Rice_MSU7.fasta.std7.0.1.out.gz"     # curated-library mask (EDTA)
 export FUGU_GENOME="FILL_ME"            # R1.4 counts (Anvil)
 
 # --- Versions under test -------------------------------------------------
@@ -27,10 +27,18 @@ export V4_PREFIX_COMMIT="04390b2"       # v4 before the revision fixes (R1.4 "be
 export V4_MOTIF_COMMIT="190c60f"        # v4 with only the TSD motif fix (R1.4 "after")
 export WFA2PY_WHEEL_URL="https://github.com/KGerhardt/wfa2-py/releases/download/v0.1.0/wfa2_py-0.1.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
 
+# --- Accuracy scoring (OSC) ----------------------------------------------
+export MASKERAIDE_PACK="FILL_ME"        # maskeraide-<sha>.tar.gz from MaskerAide's tools/make_pack.sh (scp it over)
+export MASKERAIDE_BIN="$TOOLS_DIR/maskeraide/bin"     # rmfast, trf-server (built by setup_envs.sh)
+export MASKERAIDE_HOME="$BENCH_ROOT/maskeraide_home"  # shared data dir, filled once by setup_envs.sh
+export EDTA_COMMIT="1863b32"            # oushujun/EDTA revision for lib-test.py (and the rice standard)
+export LIBTEST_DIR="$TOOLS_DIR/edta-libtest"          # lib-test.py + bin/TE_Sequence_Ontology.txt
+
 # Conda env names
 export ENV_V4="tl-v4"
 export ENV_V3="tl-v3"
-export ENV_V2="tl-v2.5"                 # EDTA 2.1.0 (bundles TIR-Learner2.5, RepeatMasker)
+export ENV_V2="tl-v2.5"                 # EDTA 2.1.0 (bundles TIR-Learner2.5)
+export ENV_EVAL="tl-eval"               # MaskerAide build (rust, hdf5) + lib-test.py (pyfastx, bitarray)
 export ENV_PEERS="tl-peers"             # MITE-Tracker, MITE-Hunter, miteFinder dependencies
 
 activate() { source "$CONDA_ROOT/etc/profile.d/conda.sh"; conda activate "$1"; }

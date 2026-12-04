@@ -53,9 +53,12 @@ for pair in "prefix:$V4_PREFIX_COMMIT" "motif:$V4_MOTIF_COMMIT" "head:origin/$V4
   echo "r1p4 $name: $(git -C "$code" rev-parse --short HEAD)"
 done
 
+# --- Rice genome + curated standard (r1p4 on Anvil, accuracy on OSC) -----
+bash "$HERE/get_rice.sh"
+
 [ "$CLUSTER" = "osc" ] || { echo "Anvil setup done."; exit 0; }
 
-# --- v2.5: EDTA 2.1.0 bundles TIR-Learner2.5 and RepeatMasker -------------
+# --- v2.5: EDTA 2.1.0 bundles TIR-Learner2.5 ------------------------------
 if ! conda env list | grep -q "^$ENV_V2 "; then
   "$MAMBA" create -y -n "$ENV_V2" -c conda-forge -c bioconda edta=2.1.0
 fi
@@ -84,4 +87,34 @@ for d in MITE-Tracker mitehunter miteFinder; do echo "$d: $(git -C $d rev-parse 
 # HiTE: the authors' container
 command -v apptainer > /dev/null || command -v singularity > /dev/null || { echo "apptainer/singularity not found"; exit 1; }
 [ -f "$TOOLS_DIR/HiTE_3.3.3.sif" ] || $(command -v apptainer || command -v singularity) pull "$TOOLS_DIR/HiTE_3.3.3.sif" docker://kanghu/hite:3.3.3
+
+# --- Accuracy scoring: MaskerAide (from a source pack) + EDTA lib-test.py ----
+if ! conda env list | grep -q "^$ENV_EVAL "; then
+  "$MAMBA" create -y -n "$ENV_EVAL" -c conda-forge -c bioconda \
+      "rust>=1.85" c-compiler hdf5 pkg-config python=3.12 pyfastx bitarray
+fi
+conda activate "$ENV_EVAL"
+if [ ! -x "$MASKERAIDE_BIN/rmfast" ]; then
+  [ -s "$MASKERAIDE_PACK" ] || { echo "MASKERAIDE_PACK ($MASKERAIDE_PACK) not found"; exit 1; }
+  mkdir -p "$TOOLS_DIR/maskeraide"; tar -xzf "$MASKERAIDE_PACK" -C "$TOOLS_DIR/maskeraide"
+  src=$(tar -tzf "$MASKERAIDE_PACK" | head -n 1 | cut -d/ -f1)
+  HDF5_DIR="$CONDA_PREFIX" CARGO_TARGET_DIR="$TOOLS_DIR/maskeraide/target" \
+      "$TOOLS_DIR/maskeraide/$src/build_pack.sh" "$MASKERAIDE_BIN"
+fi
+mkdir -p "$LIBTEST_DIR/bin"
+EDTA_RAW="https://raw.githubusercontent.com/oushujun/EDTA/$EDTA_COMMIT"
+[ -s "$LIBTEST_DIR/lib-test.py" ] || curl -fsSL -o "$LIBTEST_DIR/lib-test.py" "$EDTA_RAW/lib-test.py"
+[ -s "$LIBTEST_DIR/bin/TE_Sequence_Ontology.txt" ] || \
+  curl -fsSL -o "$LIBTEST_DIR/bin/TE_Sequence_Ontology.txt" "$EDTA_RAW/bin/TE_Sequence_Ontology.txt"
+# Warm-up and smoke test: rmfast fills MASKERAIDE_HOME (matrices, Dfam root) once here, so the
+# eval array tasks don't all download it; lib-test.py then scores the slice.
+export MASKERAIDE_HOME; W="$BENCH_ROOT/eval_smoke"; rm -rf "$W"; mkdir -p "$W"; cd "$W"
+python -c "import pyfastx; s = pyfastx.Fasta('$RICE_GENOME', build_index=False); n, q = next(iter(s)); print('>' + n); print(q[:200000])" > slice.fa
+"$MASKERAIDE_BIN/rmfast" -pa 2 -q -no_is -norna -nolow -div 40 -cutoff 225 \
+    -lib "$BENCH_ROOT/data/rice/rice7.0.1.liban.TIR" slice.fa > rmfast.log 2>&1
+zcat "$RICE_STD_OUT" | awk 'NR <= 3 || ($5 == "Chr1" && $7 <= 200000)' > std_slice.out
+python -I "$LIBTEST_DIR/lib-test.py" --genome slice.fa --test slice.fa.out --reference std_slice.out > libtest.log 2>&1
+grep "^slice.fa.out.tir.lib.report" slice.fa.out.repeatmasker.lib.report \
+  && echo "MaskerAide + lib-test.py OK (curated TIR library on 200 kb of Chr1: precision should be ~0.95)"
+conda deactivate
 echo "OSC setup done."
