@@ -70,4 +70,21 @@ require() {
   done
 }
 
-activate() { source "$CONDA_ROOT/etc/profile.d/conda.sh"; conda activate "$1"; }
+# conda (de)activation runs each env's activate.d/deactivate.d scripts; some (EDTA's env:
+# Open MPI, Java, ...) use unset variables or return nonzero, which under `set -eu` ends the
+# calling script silently. Relax -e/-u around the call, restore them, and check the result.
+_conda_relaxed() {
+  local e=0 u=0 rc=0
+  [[ $- == *e* ]] && e=1; [[ $- == *u* ]] && u=1
+  set +eu
+  conda "$@" || rc=$?
+  ((e)) && set -e; ((u)) && set -u
+  return $rc
+}
+activate() {
+  source "$CONDA_ROOT/etc/profile.d/conda.sh"
+  _conda_relaxed activate "$1"
+  [ "${CONDA_PREFIX:-}" = "$1" ] || [ "$(basename "${CONDA_PREFIX:-}")" = "$1" ] \
+    || { echo "could not activate conda env $1"; exit 1; }
+}
+deactivate() { _conda_relaxed deactivate; }
