@@ -98,7 +98,7 @@ def main():
     ax1.set_ylabel("observed wall time (min)")
     ax1.xaxis.set_major_formatter(fmt); ax1.yaxis.set_major_formatter(fmt)
     ax1.text(0.03, 0.97, f"n = {len(g)}\nR\u00b2 = {r2_both:.2f}  (size only {r2_size:.2f})\n"
-             f"wall \u221d size$^{{{b_both[1]:.2f}}}$ \u00d7 candidates$^{{{b_both[2]:.2f}}}$",
+             f"wall ~ size$^{{{b_both[1]:.2f}}}$ \u00d7 candidates$^{{{b_both[2]:.2f}}}$",
              transform=ax1.transAxes, ha="left", va="top")
     ax1.set_title("A", loc="left", fontweight="bold")
 
