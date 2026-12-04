@@ -2,7 +2,7 @@
 # Rice (MSU7): run each TIR/MITE tool once on a whole node; record runtime and peak RAM.
 # Array 0-6: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder.
 # Output: $BENCH_ROOT/rice/<tool>/{library.fa, time_v.txt, run.log}
-#   library.fa = the tool's TIR/MITE sequences, headers relabelled for RepeatMasker/lib-test.pl
+#   library.fa = the tool's TIR/MITE sequences, headers relabelled so the mask carries a TIR class for lib-test.py
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)

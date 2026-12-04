@@ -65,7 +65,6 @@ fi
 conda activate "$ENV_V2"
 TL25=$(find "$CONDA_PREFIX" -name TIR-Learner2.5.sh -print -quit)
 [ -n "$TL25" ] && echo "TIR-Learner2.5: $TL25" | tee "$BENCH_ROOT/tl25_path.txt" || { echo "TIR-Learner2.5.sh not found in EDTA 2.1.0 env"; exit 1; }
-command -v RepeatMasker > /dev/null && echo "RepeatMasker OK: $(RepeatMasker -v 2>&1 | head -1)"
 conda deactivate
 
 # --- Peer tools -----------------------------------------------------------

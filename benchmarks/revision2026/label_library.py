@@ -1,7 +1,7 @@
 """Relabel a tool's output FASTA so RepeatMasker records a TIR class for each hit.
 
-RepeatMasker takes the class/family for its .out file from the text after '#' in
-library headers, and EDTA's lib-test.pl -cat TIR counts hits whose class matches
+RepeatMasker/MaskerAide take the class/family for the .out file from the text after '#' in
+library headers, and EDTA's lib-test.py counts as TIR the hits whose class matches
 DTA/DTC/DTH/DTM/DTT/..., TIR or MITE. Formats:
   tirlearner    superfamily code from the TIR-Learner header (_DTM_ etc.) -> #DNA/DTM
   mite          tools that do not classify (MITE-Hunter, MITE-Tracker, miteFinder) -> #MITE
