@@ -4,6 +4,7 @@
 #   BENCH_CONFIG=config.anvil.sh bash submit.sh r1p4        # R1.4 superfamily counts, fugu + rice, 3 code versions
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # MaskerAide mask + EDTA lib-test.py for each tool (after rice_tools)
+#   ARRAY=0-2,4-6 bash submit.sh rice_tools   # only some tasks (task numbers as in the .sbatch file)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_CONFIG="${BENCH_CONFIG:-config.sh}"
@@ -25,10 +26,10 @@ case "${1:?job name}" in
     need; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
     sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
   r1p4)
-    need FUGU_GENOME; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array=0-5 "$HERE/r1p4_counts.sbatch" ;;
+    need FUGU_GENOME; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
   rice_tools)
-    need; sbatch "${COMMON[@]}" --job-name=tl_rice --array=0-6 "$HERE/rice_tools.sbatch" ;;
+    need; sbatch "${COMMON[@]}" --job-name=tl_rice --array="${ARRAY:-0-6}" "$HERE/rice_tools.sbatch" ;;
   rice_eval)
-    need; sbatch "${COMMON[@]}" --job-name=tl_rice_eval --array=0-6 "$HERE/rice_eval.sbatch" ;;
+    need; sbatch "${COMMON[@]}" --job-name=tl_rice_eval --array="${ARRAY:-0-6}" "$HERE/rice_eval.sbatch" ;;
   *) echo "unknown job: $1"; exit 1 ;;
 esac
