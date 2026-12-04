@@ -65,20 +65,26 @@ for i in "${!TOOLS[@]}"; do
   line "$t" "$st" "$note"
 done
 
-echo "== timing       ($R/timing/<genome>/<version>)"
-redo_timing=()
-if [ -s "$GENOMES_TSV" ]; then
-  mapfile -t G < <(grep -v '^\s*\(#\|$\)' "$GENOMES_TSV" | cut -f1)
-  for gi in "${!G[@]}"; do for vi in 0 1; do
-    v=$([ $vi = 0 ] && echo v3 || echo v4); idx=$((2 * gi + vi)); d="$R/timing/${G[$gi]}/$v"; q=$(queued tl_timing "$idx"); note=""
-    if [ -n "$q" ]; then st="$q"
-    elif [ -s "$d/stage_timings.tsv" ]; then
-      st=done; note=$(awk -F'\t' '$2 == "TOTAL" {printf "%.1f min", $5 / 60}' "$d/stage_timings.tsv")
-    else st="NEEDS SUBMIT"; note=$(tail -n 1 "$d/run.log" 2> /dev/null | cut -c1-60); redo_timing+=("$idx")
-    fi
-    line "${G[$gi]} $v" "$st" "$note"
-  done; done
-else echo "  no $GENOMES_TSV (run get_vgp.sh)"; fi
+# timing_section <title> <genome list> <subdir> <job name> <submit target> <array of redo indices (name)>
+timing_section() {
+  local -n redo=$6
+  echo "== $1 ($R/$3/<genome>/<version>)"
+  if [ -s "$2" ]; then
+    mapfile -t G < <(grep -v '^\s*\(#\|$\)' "$2" | cut -f1)
+    for gi in "${!G[@]}"; do for vi in 0 1; do
+      v=$([ $vi = 0 ] && echo v3 || echo v4); idx=$((2 * gi + vi)); d="$R/$3/${G[$gi]}/$v"; q=$(queued "$4" "$idx"); note=""
+      if [ -n "$q" ]; then st="$q"
+      elif [ -s "$d/stage_timings.tsv" ]; then
+        st=done; note=$(awk -F'\t' '$2 == "TOTAL" {printf "%.1f min", $5 / 60}' "$d/stage_timings.tsv")
+      else st="NEEDS SUBMIT"; note=$(tail -n 1 "$d/run.log" 2> /dev/null | cut -c1-60); redo+=("$idx")
+      fi
+      line "${G[$gi]} $v" "$st" "$note"
+    done; done
+  else echo "  no $2 (run $5)"; fi
+}
+redo_timing=(); redo_shrimp=()
+timing_section "timing      " "$GENOMES_TSV" timing tl_timing get_vgp.sh redo_timing
+timing_section "shrimp timing" "$SHRIMP_TSV" timing_shrimp tl_shrimp get_shrimp.sh redo_shrimp
 
 echo "== R1.4 counts  ($R/r1p4/<genome>_<code>)"
 redo_r1p4=(); k=0
@@ -93,12 +99,13 @@ done; done
 
 join() { local IFS=,; echo "$*"; }
 echo
-if [ ${#redo_tools[@]} -eq 0 ] && [ ${#redo_eval[@]} -eq 0 ] && [ ${#redo_timing[@]} -eq 0 ] && [ ${#redo_r1p4[@]} -eq 0 ]; then
+if [ ${#redo_tools[@]} -eq 0 ] && [ ${#redo_eval[@]} -eq 0 ] && [ ${#redo_timing[@]} -eq 0 ] && [ ${#redo_shrimp[@]} -eq 0 ] && [ ${#redo_r1p4[@]} -eq 0 ]; then
   echo "Nothing to submit."
 else
   echo "To submit:"
   [ ${#redo_tools[@]} -gt 0 ]  && echo "  ARRAY=$(join "${redo_tools[@]}") $CFG bash submit.sh rice_tools"
   [ ${#redo_eval[@]} -gt 0 ]   && echo "  ARRAY=$(join "${redo_eval[@]}") $CFG bash submit.sh rice_eval"
   [ ${#redo_timing[@]} -gt 0 ] && echo "  ARRAY=$(join "${redo_timing[@]}") $CFG bash submit.sh timing"
+  [ ${#redo_shrimp[@]} -gt 0 ] && echo "  ARRAY=$(join "${redo_shrimp[@]}") $CFG bash submit.sh shrimp_timing"
   [ ${#redo_r1p4[@]} -gt 0 ]   && echo "  ARRAY=$(join "${redo_r1p4[@]}") $CFG bash submit.sh r1p4"
 fi

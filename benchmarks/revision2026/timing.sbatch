@@ -1,7 +1,8 @@
 #!/bin/bash
 # Stage-wise timing, v3 vs v4. Array task i: genome = i / 2, version = (i % 2 == 0 ? v3 : v4).
 # Each task gets a whole node (--exclusive) and runs with $THREADS threads.
-# Output: $BENCH_ROOT/timing/<genome>/<version>/  (stage_timings.tsv, time_v.txt, run.log)
+# Output: $BENCH_ROOT/$TIMING_SUBDIR/<genome>/<version>/  (stage_timings.tsv, time_v.txt, run.log)
+# TIMING_SUBDIR is timing (VGP genomes) or timing_shrimp (submit.sh shrimp_timing).
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 source "$BENCH_DIR/common.sh"
@@ -11,7 +12,7 @@ idx=$SLURM_ARRAY_TASK_ID
 IFS=$'\t' read -r NAME GENOME SPECIES <<< "${LINES[$((idx / 2))]}"
 VERSION=$([ $((idx % 2)) -eq 0 ] && echo v3 || echo v4)
 
-OUT="$BENCH_ROOT/timing/$NAME/$VERSION"
+OUT="$BENCH_ROOT/${TIMING_SUBDIR:-timing}/$NAME/$VERSION"
 rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
 # Own link to the genome: v4 writes its pyfastx index beside the genome (<genome>.fxi); with a private link each
 # v4 run builds its own index (counted in its time, as for a user's first run) and runs never share or race on one.

@@ -14,7 +14,8 @@ def EXCLUSIVE 1                                        # 1: --exclusive (whole n
 def MEM ""                                            # --mem per task; empty = partition default
 def TL_REPO "$BENCH_ROOT/TIR-Learner"                 # code under test (setup_envs.sh clones it)
 def TOOLS_DIR "$BENCH_ROOT/tools"                     # peer tools + MaskerAide (OSC)
-def GENOMES_TSV "$BENCH_ROOT/genomes.tsv"             # Anvil timing genomes (get_vgp.sh writes it)
+def GENOMES_TSV "$BENCH_ROOT/genomes.tsv"             # VGP timing genomes (get_vgp.sh writes it)
+def SHRIMP_TSV "$BENCH_ROOT/data/shrimp/genomes.tsv"   # Fig 2A shrimp sets (get_shrimp.sh writes it)
 def RICE_GENOME "$BENCH_ROOT/data/rice/RICE_GENOME_MSU7.fa"                 # get_rice.sh
 def RICE_STD_OUT "$BENCH_ROOT/data/rice/Rice_MSU7.fasta.std7.0.1.out.gz"    # curated-library mask (EDTA)
 def FUGU_GENOME "$BENCH_ROOT/data/vgp/fugu.fa"        # VGP fTakRub1.2, GCF_901000725.2 (get_vgp.sh)

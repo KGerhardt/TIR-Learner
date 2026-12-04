@@ -1,6 +1,7 @@
 #!/bin/bash
 # Submit a benchmark job with the cluster settings from the config file.
 #   BENCH_CONFIG=config.anvil.sh bash submit.sh timing      # v3 + v4 stage timings, every genome in genomes.tsv
+#   BENCH_CONFIG=config.osc.sh   bash submit.sh shrimp_timing  # v3 + v4 on the Fig 2A shrimp sets (get_shrimp.sh first)
 #   BENCH_CONFIG=config.anvil.sh bash submit.sh r1p4        # R1.4 superfamily counts, fugu + rice, 3 code versions
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # MaskerAide mask + EDTA lib-test.py for each tool (after rice_tools)
@@ -33,6 +34,11 @@ case "${1:?job name}" in
   timing)
     need; [ -n "${ARRAY:-}" ] || once tl_timing; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
     sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array="${ARRAY:-0-$((2 * n - 1))}" "$HERE/timing.sbatch" ;;
+  shrimp_timing)
+    need; [ -s "$SHRIMP_TSV" ] || { echo "no $SHRIMP_TSV: run get_shrimp.sh first"; exit 1; }
+    [ -n "${ARRAY:-}" ] || once tl_shrimp; n=$(grep -cv '^\s*\(#\|$\)' "$SHRIMP_TSV")
+    GENOMES_TSV="$SHRIMP_TSV" TIMING_SUBDIR=timing_shrimp \
+      sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_shrimp --array="${ARRAY:-0-$((2 * n - 1))}" "$HERE/timing.sbatch" ;;
   r1p4)
     need FUGU_GENOME; [ -n "${ARRAY:-}" ] || once tl_r1p4; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
   rice_tools)

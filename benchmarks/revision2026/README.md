@@ -5,6 +5,7 @@ SLURM jobs for the TIR-Learner v4 manuscript revision.
 | Job | Cluster | What it answers |
 |---|---|---|
 | `timing` | OSC (Anvil also works) | Stage-wise wall-clock and CPU time, v3 vs v4 (R2; R3 major 1) |
+| `shrimp_timing` | OSC | Fig 2A: v3 vs v4 on the Pacific white shrimp assembly and seeded ~312 / ~640 Mbp contig subsets, same nodes for both (`get_shrimp.sh` first). v2 is no longer timed. |
 | `r1p4` | OSC (Anvil also works) | Superfamily counts before/after the TSD motif fix, fugu and rice (R1 point 4) |
 | `rice_tools` | OSC | Rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder; runtime and peak RAM (R2; R3 majors 2, 3) |
 | `rice_eval` | OSC | Rice accuracy: each tool's library masks the genome (MaskerAide), scored against the curated rice library's mask with EDTA `lib-test.py` (R3 major 3) |
