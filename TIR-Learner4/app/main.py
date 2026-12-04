@@ -12,7 +12,7 @@ from .genomeSplitter import genomeSplitter
 from .tirvish_new import TIRvish_manager
 from .grf_new import GRF_manager
 from .cnn_new import CNN_manager
-from .blast_new import blaster
+from .blast_new import blaster, merge_homology_into_final
 from .stage_timer import StageTimer
 
 from .output_compressor import compress, decompress
@@ -162,6 +162,8 @@ class newTL:
 		self.stage_timer.start("CNN", "CNN batches: prepare, predict, check TIR/TSD, resolve overlaps",
 							"M3.S1-S4 / M4.S5-S9 + POST step 4")
 		final_fa, final_g3, final_fa_filt, final_g3_filt, final_tirvish, final_grf = manager.run()
+		#Species mode: add Module1 and Module2 (homology-supported) records to FinalAnn, as v3 does
+		merge_homology_into_final(self.check_dir, final_fa, final_g3, final_fa_filt, final_g3_filt)
 		self.stage_timer.start("OUTPUT", "compress and move outputs, clean up", "POST output + CKPT")
 		
 		self.prepare_directory(self.final_dir)
@@ -205,7 +207,7 @@ class newTL:
 
 		#Move homology results if needed
 		for f in os.listdir(self.check_dir):
-			if f.startswith('Module1_homology_hits_against_genome_'):
+			if f.startswith('Module1_homology_hits_against_genome_') or f.startswith('Module2_homology_matched_de_novo_'):
 				shutil.move(os.path.join(self.check_dir, f), os.path.join(self.final_dir, f))
 		
 		#Move all finalized CNN results
