@@ -11,6 +11,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
+require BENCH_ROOT
 OUT="$BENCH_ROOT/data/rice"; mkdir -p "$OUT"; cd "$OUT"
 
 MSU7_URL="https://rice.uga.edu/pub/data/Eukaryotic_Projects/o_sativa/annotation_dbs/pseudomolecules/version_7.0/all.dir/all.con"

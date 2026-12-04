@@ -47,4 +47,11 @@ export ENV_V2="tl-v2.5"                 # EDTA 2.1.0 (bundles TIR-Learner2.5)
 export ENV_EVAL="tl-eval"               # MaskerAide build (rust, hdf5) + lib-test.py (pyfastx, bitarray)
 export ENV_PEERS="tl-peers"             # MITE-Tracker, MITE-Hunter, miteFinder dependencies
 
+# Refuse to run while a setting is still FILL_ME (else paths like ./FILL_ME/data get created).
+require() {
+  for v in "$@"; do
+    [ "${!v:-FILL_ME}" != "FILL_ME" ] || { echo "Set $v in ${BENCH_CONFIG:-config.sh} (copy config.sh to config.osc.sh / config.anvil.sh and edit it)."; exit 1; }
+  done
+}
+
 activate() { source "$CONDA_ROOT/etc/profile.d/conda.sh"; conda activate "$1"; }

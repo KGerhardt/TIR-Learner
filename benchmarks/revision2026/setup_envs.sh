@@ -7,6 +7,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
+require BENCH_ROOT CONDA_ROOT
 CLUSTER="${1:?usage: setup_envs.sh anvil|osc}"
 mkdir -p "$BENCH_ROOT" "$TOOLS_DIR"
 source "$CONDA_ROOT/etc/profile.d/conda.sh"
@@ -58,6 +59,7 @@ done
 bash "$HERE/get_rice.sh"
 
 [ "$CLUSTER" = "osc" ] || { echo "Anvil setup done."; exit 0; }
+require MASKERAIDE_PACK
 
 # --- v2.5: EDTA 2.1.0 bundles TIR-Learner2.5 ------------------------------
 if ! conda env list | grep -q "^$ENV_V2 "; then
