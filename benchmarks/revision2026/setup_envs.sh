@@ -23,15 +23,15 @@ git -C "$TL_REPO" checkout -q "$V4_BRANCH" && git -C "$TL_REPO" pull -q --ff-onl
 [ -d "$BENCH_ROOT/TIR-Learner-v3" ] || git -C "$TL_REPO" worktree add "$BENCH_ROOT/TIR-Learner-v3" "origin/$V3_BRANCH"
 
 # --- v4 env: environment.yml minus wfa2-py (bioconda recipe may not be merged yet) ---
-if ! conda env list | grep -q "^$ENV_V4 "; then
+if ! have_env "$ENV_V4"; then
   grep -v "wfa2-py" "$TL_REPO/environment.yml" > "$BENCH_ROOT/v4_env.yml"
-  "$MAMBA" env create -y -n "$ENV_V4" -f "$BENCH_ROOT/v4_env.yml"
+  "$MAMBA" env create $(env_flag "$ENV_V4") -f "$BENCH_ROOT/v4_env.yml"
 fi
 conda activate "$ENV_V4"
 if ! python -c "import wfa2py" 2>/dev/null; then
   # Prebuilt manylinux wheel from the GitHub release; fall back to building from source.
   pip install --no-deps "$WFA2PY_WHEEL_URL" || {
-    "$MAMBA" install -y -n "$ENV_V4" -c conda-forge rust maturin c-compiler
+    "$MAMBA" install -y $(env_flag "$ENV_V4") -c conda-forge rust maturin c-compiler
     pip install --no-deps "git+https://github.com/KGerhardt/wfa2-py.git@v0.1.0"
   }
 fi
@@ -40,8 +40,8 @@ command -v tirvish_rs grf_rs blastn > /dev/null && echo "v4 tools OK"
 conda deactivate
 
 # --- v3 env (pinned file from the v3 branch) ------------------------------
-if ! conda env list | grep -q "^$ENV_V3 "; then
-  "$MAMBA" env create -y -n "$ENV_V3" -f "$BENCH_ROOT/TIR-Learner-v3/environment.yml"
+if ! have_env "$ENV_V3"; then
+  "$MAMBA" env create $(env_flag "$ENV_V3") -f "$BENCH_ROOT/TIR-Learner-v3/environment.yml"
 fi
 conda activate "$ENV_V3"; python -c "import torch, pandas; print('v3 env OK')"; command -v grf-main gt > /dev/null && echo "v3 tools OK"; conda deactivate
 
@@ -62,8 +62,8 @@ bash "$HERE/get_rice.sh"
 require MASKERAIDE_PACK
 
 # --- v2.5: EDTA 2.1.0 bundles TIR-Learner2.5 ------------------------------
-if ! conda env list | grep -q "^$ENV_V2 "; then
-  "$MAMBA" create -y -n "$ENV_V2" -c conda-forge -c bioconda edta=2.1.0
+if ! have_env "$ENV_V2"; then
+  "$MAMBA" create -y $(env_flag "$ENV_V2") -c conda-forge -c bioconda edta=2.1.0
 fi
 conda activate "$ENV_V2"
 TL25=$(find "$CONDA_PREFIX" -name TIR-Learner2.5.sh -print -quit)
@@ -71,10 +71,10 @@ TL25=$(find "$CONDA_PREFIX" -name TIR-Learner2.5.sh -print -quit)
 conda deactivate
 
 # --- Peer tools -----------------------------------------------------------
-if ! conda env list | grep -q "^$ENV_PEERS "; then
+if ! have_env "$ENV_PEERS"; then
   # MITE-Tracker: python3, biopython, pandas, BLAST+, vsearch, cd-hit
   # MITE-Hunter (original Han & Wessler code): perl, legacy BLAST (blastall/formatdb), muscle 3.8
-  "$MAMBA" create -y -n "$ENV_PEERS" -c conda-forge -c bioconda \
+  "$MAMBA" create -y $(env_flag "$ENV_PEERS") -c conda-forge -c bioconda \
       python=3.10 biopython pandas blast vsearch cd-hit blast-legacy "muscle=3.8" perl make cxx-compiler
 fi
 cd "$TOOLS_DIR"
@@ -91,8 +91,8 @@ command -v apptainer > /dev/null || command -v singularity > /dev/null || { echo
 [ -f "$TOOLS_DIR/HiTE_3.3.3.sif" ] || $(command -v apptainer || command -v singularity) pull "$TOOLS_DIR/HiTE_3.3.3.sif" docker://kanghu/hite:3.3.3
 
 # --- Accuracy scoring: MaskerAide (from a source pack) + EDTA lib-test.py ----
-if ! conda env list | grep -q "^$ENV_EVAL "; then
-  "$MAMBA" create -y -n "$ENV_EVAL" -c conda-forge -c bioconda \
+if ! have_env "$ENV_EVAL"; then
+  "$MAMBA" create -y $(env_flag "$ENV_EVAL") -c conda-forge -c bioconda \
       "rust>=1.85" c-compiler hdf5 pkg-config python=3.12 pyfastx bitarray
 fi
 conda activate "$ENV_EVAL"

@@ -11,8 +11,10 @@ export WALLTIME="48:00:00"
 # --- Locations -----------------------------------------------------------
 export BENCH_ROOT="FILL_ME"             # scratch directory for all outputs, e.g. $SCRATCH/tl_revision
 export CONDA_MODULE=""                  # OSC: "miniconda3/25.11.1-py312"; leave empty to use CONDA_ROOT
-export CONDA_ROOT="FILL_ME"             # own install, e.g. $HOME/miniforge3 (ignored when CONDA_MODULE is set)
-if [ -n "$CONDA_MODULE" ]; then         # site conda: load the module and take its base directory
+export CONDA_ROOT="FILL_ME"             # own install, e.g. $HOME/miniforge3; FILL_ME = the conda already on PATH
+if [ -z "$CONDA_MODULE" ] && [ "$CONDA_ROOT" = "FILL_ME" ] && command -v conda > /dev/null; then
+  CONDA_ROOT="$(conda info --base)"; export CONDA_ROOT    # e.g. Anvil, where conda is loaded by default
+elif [ -n "$CONDA_MODULE" ]; then         # site conda: load the module and take its base directory
   set +u; module load "$CONDA_MODULE" > /dev/null 2>&1; set -u
   CONDA_ROOT="$(conda info --base 2>/dev/null)" || { echo "module $CONDA_MODULE gave no conda"; exit 1; }
   export CONDA_ROOT
@@ -46,6 +48,19 @@ export ENV_V3="tl-v3"
 export ENV_V2="tl-v2.5"                 # EDTA 2.1.0 (bundles TIR-Learner2.5)
 export ENV_EVAL="tl-eval"               # MaskerAide build (rust, hdf5) + lib-test.py (pyfastx, bitarray)
 export ENV_PEERS="tl-peers"             # MITE-Tracker, MITE-Hunter, miteFinder dependencies
+
+# Self-contained mode: BENCH_LOCAL=1 puts the conda envs (as prefix envs) and every
+# download cache (conda packages, pip, cargo, apptainer) under $BENCH_ROOT, nothing in $HOME.
+export BENCH_LOCAL="0"
+if [ "$BENCH_LOCAL" = "1" ]; then
+  for v in ENV_V4 ENV_V3 ENV_V2 ENV_PEERS ENV_EVAL; do export "$v=$BENCH_ROOT/envs/${!v}"; done
+  export CONDA_PKGS_DIRS="$BENCH_ROOT/cache/conda_pkgs" PIP_CACHE_DIR="$BENCH_ROOT/cache/pip" \
+         CARGO_HOME="$BENCH_ROOT/cache/cargo" APPTAINER_CACHEDIR="$BENCH_ROOT/cache/apptainer" \
+         XDG_CACHE_HOME="$BENCH_ROOT/cache/xdg"
+fi
+# An env is a name (conda's envs dir) or a path (prefix env); these handle both.
+have_env() { if [[ "$1" == /* ]]; then [ -d "$1/conda-meta" ]; else conda env list | grep -q "^$1 "; fi; }
+env_flag() { if [[ "$1" == /* ]]; then echo "-p $1"; else echo "-n $1"; fi; }
 
 # Refuse to run while a setting is still FILL_ME (else paths like ./FILL_ME/data get created).
 require() {
