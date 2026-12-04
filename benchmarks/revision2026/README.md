@@ -4,8 +4,8 @@ SLURM jobs for the TIR-Learner v4 manuscript revision.
 
 | Job | Cluster | What it answers |
 |---|---|---|
-| `timing` | Anvil | Stage-wise wall-clock and CPU time, v3 vs v4 (R2; R3 major 1) |
-| `r1p4` | Anvil | Superfamily counts before/after the TSD motif fix, fugu and rice (R1 point 4) |
+| `timing` | OSC (Anvil also works) | Stage-wise wall-clock and CPU time, v3 vs v4 (R2; R3 major 1) |
+| `r1p4` | OSC (Anvil also works) | Superfamily counts before/after the TSD motif fix, fugu and rice (R1 point 4) |
 | `rice_tools` | OSC | Rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder; runtime and peak RAM (R2; R3 majors 2, 3) |
 | `rice_eval` | OSC | Rice accuracy: each tool's library masks the genome (MaskerAide), scored against the curated rice library's mask with EDTA `lib-test.py` (R3 major 3) |
 
@@ -14,14 +14,14 @@ Every run takes a whole node (`--exclusive`) and uses `$THREADS` (48) threads. `
 ## Setup (once per cluster)
 
 1. Copy `config.sh` to `config.anvil.sh` / `config.osc.sh` and fill in the `FILL_ME`s.
-   `submit.sh` checks only the settings each job uses. `MASKERAIDE_PACK` is OSC-only and `FUGU_GENOME` Anvil-only.
+   `submit.sh` checks only the settings each job uses. `MASKERAIDE_PACK` is OSC-only; `FUGU_GENOME` defaults to the `get_vgp.sh` download.
 2. OSC: MaskerAide is a private repository, so build a source pack on a machine that has it,
    then copy the pack over. The pack vendors every crate, so it builds offline:
    ```
    MaskerAide/tools/make_pack.sh HEAD .        # -> maskeraide-<sha>.tar.gz
    scp maskeraide-<sha>.tar.gz osc:...         # set MASKERAIDE_PACK to its path
    ```
-3. Anvil: write `$BENCH_ROOT/genomes.tsv` (tab-separated, one line per genome):
+3. Timing genomes: `get_vgp.sh` writes `$BENCH_ROOT/genomes.tsv` (tab-separated, one line per genome):
    ```
    rice    $BENCH_ROOT/data/rice/RICE_GENOME_MSU7.fa    rice      (write the path out in full)
    fugu    /path/fugu.fa                none
