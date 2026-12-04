@@ -4,7 +4,7 @@
 # your copy. Anything not set here gets its default from common.sh.
 
 # --- SLURM ---------------------------------------------------------------
-export SLURM_ACCOUNT="FILL_ME"          # Anvil: bio250178 ; OSC: PAS2387
+export SLURM_ACCOUNT="FILL_ME"          # your allocation / project code
 export SLURM_PARTITION="FILL_ME"        # Anvil: wholenode ; OSC: cpu
 export THREADS=48                       # thread count used in the manuscript's v3/v4 runs
 export WALLTIME="48:00:00"
@@ -19,4 +19,5 @@ export CONDA_ROOT="FILL_ME"             # own install, e.g. $HOME/miniforge3; FI
 export BENCH_LOCAL="0"                  # 1: conda envs as prefix envs + all caches under $BENCH_ROOT (nothing in $HOME)
 
 # --- Accuracy scoring (OSC only) -----------------------------------------
+export SHRIMP_SRC=""                     # folder holding the Fig 2A shrimp FASTAs (get_shrimp.sh); OSC: your scratch dir
 export MASKERAIDE_PACK="FILL_ME"        # maskeraide-<sha>.tar.gz from MaskerAide's tools/make_pack.sh (scp it over)

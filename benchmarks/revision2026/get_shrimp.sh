@@ -1,8 +1,10 @@
 #!/bin/bash
 # Pacific white shrimp timing sets for Fig 2A (v3 vs v4 on one machine). Run once, on a login node:
-#   BENCH_CONFIG=config.osc.sh bash get_shrimp.sh /path/to/shrimps   # the original test files (preferred)
-#   BENCH_CONFIG=config.osc.sh bash get_shrimp.sh                    # fallback: NCBI download + seeded subsets
-# With a folder: every *.fa / *.fasta / *.fna (optionally .gz) in it becomes one timing genome, named by
+#   BENCH_CONFIG=config.osc.sh bash get_shrimp.sh                    # the original test files in $SHRIMP_SRC
+#   BENCH_CONFIG=config.osc.sh bash get_shrimp.sh /path/to/shrimps   # ... or in this folder
+# Set SHRIMP_SRC in the config (the path names the allocation, so it stays out of git). With neither set:
+# fallback, NCBI download + seeded subsets.
+# With a folder: every *shrimp*.fa / .fasta / .fna (optionally .gz) in it becomes one timing genome, named by
 # its file name; files are linked (gzipped ones unpacked) into $BENCH_ROOT/data/shrimp, not altered.
 # Without: GCF_003789085.1 from NCBI (md5 checked) plus seeded ~312 / ~640 Mbp subsets of whole contigs.
 # Writes $BENCH_ROOT/data/shrimp/MANIFEST.tsv (bytes, sequences, total bp, sha256) and $SHRIMP_TSV.
@@ -15,18 +17,18 @@ ACC="GCF_003789085.1"     # Litopenaeus vannamei (Zhang et al. 2019), contig N50
 SEED=2026
 OUT="$BENCH_ROOT/data/shrimp"; mkdir -p "$OUT"; cd "$OUT"
 
-SRC="${1:-}"
+SRC="${1:-${SHRIMP_SRC:-}}"
 NAMES=()
 if [ -n "$SRC" ]; then
   ACC="$(readlink -f "$SRC")"
   shopt -s nullglob
-  for f in "$SRC"/*.{fa,fasta,fna}{,.gz}; do
+  for f in "$SRC"/*shrimp*.{fa,fasta,fna}{,.gz}; do
     n=$(basename "$f"); n=${n%.gz}; n=${n%.*}; n=${n//[^A-Za-z0-9_.-]/_}
     if [[ "$f" == *.gz ]]; then [ -s "$n.fa" ] || { gunzip -c "$f" > "$n.fa.part" && mv "$n.fa.part" "$n.fa"; }
     else ln -sfn "$(readlink -f "$f")" "$n.fa"; fi
     NAMES+=("$n")
   done
-  [ ${#NAMES[@]} -gt 0 ] || { echo "no .fa/.fasta/.fna(.gz) files in $SRC"; exit 1; }
+  [ ${#NAMES[@]} -gt 0 ] || { echo "no *shrimp*.fa/.fasta/.fna(.gz) files in $SRC"; exit 1; }
 else
   if [ ! -s shrimp_full.fa ]; then
     BASE="https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/003/789/085"
