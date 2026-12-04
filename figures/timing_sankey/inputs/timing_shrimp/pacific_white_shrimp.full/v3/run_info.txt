@@ -1,0 +1,2 @@
+host=p0584.ten.osc.edu cpu=Intel(R) Xeon(R) Platinum 8268 CPU @ 2.90GHz threads=48
+genome=$BENCH_ROOT/timing_shrimp/pacific_white_shrimp.full/v3/pacific_white_shrimp.full.fa species=none version=v3 start=2026-12-04T13:49:59-05:00

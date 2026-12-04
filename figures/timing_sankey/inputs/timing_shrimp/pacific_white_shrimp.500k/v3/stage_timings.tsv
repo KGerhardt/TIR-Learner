@@ -1,0 +1,15 @@
+version	stage_id	stage	v3_steps	wall_s	cpu_main_s	cpu_children_s	cpu_total_s
+v3	PRE	pre-scan genome file	PRE	17.057	16.946	0.000	16.946
+v3	M4.S1	M4 de novo: run TIRvish	M4.S1	2010.014	27.526	74843.066	74870.592
+v3	M4.S2	M4 de novo: process TIRvish results	M4.S2	3.463	3.450	0.000	3.450
+v3	M4.S3	M4 de novo: run GRF	M4.S3	9395.950	169.439	229193.964	229363.403
+v3	M4.S4	M4 de novo: process GRF results	M4.S4	825.170	823.191	0.000	823.191
+v3	M4.S5	M4 de novo: combine TIRvish and GRF results	M4.S5	34.845	34.751	0.000	34.751
+v3	M4.S6	M4 de novo: prepare data	M4.S6	6.463	6.433	0.012	6.445
+v3	M4.S7	M4 de novo: CNN prediction	M4.S7	164.025	1813.344	0.000	1813.344
+v3	M4.S8	M4 de novo: get FASTA sequences	M4.S8	74.023	70.146	115.998	186.144
+v3	M4.S9	M4 de novo: check TIR and TSD	M4.S9	163.775	163.431	0.000	163.431
+v3	M4.S10	M4 de novo: save module result	M4.S10	0.129	0.128	0.000	0.128
+v3	POST	post-processing (combine, overlap removal, output)	POST	69.852	66.259	87.876	154.135
+v3	CKPT	checkpoint I/O (all steps)	CKPT	469.113	467.804	0.138	467.942
+v3	TOTAL	whole run (from timer start)	TOTAL	13234.308	3663.267	304241.054	307904.321

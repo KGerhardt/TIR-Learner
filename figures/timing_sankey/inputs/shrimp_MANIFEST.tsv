@@ -1,0 +1,4 @@
+name	source	bytes	sequences	total_bp	sha256
+pacific_white_shrimp.300k	$SHRIMP_SRC/shrimps	326233459	2622	322173538	de71e6360b561e66e560a1c31c9f093635bea51a89ddb1bcd9563c5c8cbd949e
+pacific_white_shrimp.500k	$SHRIMP_SRC/shrimps	669787566	3482	661475634	6c6fd13f1082985ebf5bfe80faf293b960ece75dccbaa2257835edbbc0d0deb0
+pacific_white_shrimp.full	$SHRIMP_SRC/shrimps	1684434553	4683	1663581301	31162cb15ba26677b626efae8066498eb7b6ff605133b3157848d9aedc49353a

@@ -1,0 +1,6 @@
+job=58149365_10
+state=OUT_OF_MEMORY
+elapsed_s=26559
+mem_used=
+mem_limit=177.98 GB
+last_step=

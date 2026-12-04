@@ -1,0 +1,23 @@
+	Command being timed: "python $BENCH_ROOT/TIR-Learner-v3/TIR-Learner3/TIR-Learner.py -f $BENCH_ROOT/data/vgp/mackerel.fa -s others -t 48 -o $BENCH_ROOT/timing/mackerel/v3/result"
+	User time (seconds): 84392.15
+	System time (seconds): 1223.21
+	Percent of CPU this job got: 1103%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:09:16
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 75114860
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 6561
+	Minor (reclaiming a frame) page faults: 236445126
+	Voluntary context switches: 1862590
+	Involuntary context switches: 2778655
+	Swaps: 0
+	File system inputs: 662072
+	File system outputs: 163028400
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

@@ -7,6 +7,8 @@
 #   genomes_MANIFEST.tsv  (accession, URL, bytes, sha256 of each genome download)
 #   rice/<tool>/{run_info.txt, time_v.txt, eval/*.lib.report}   (when present)
 #   r1p4/<run>/{superfamily_counts.tsv, run_info.txt}            (when present)
+# The copies are redacted for the public repo: $BENCH_ROOT, $SHRIMP_SRC and $HOME become those names, and the
+# archive is refused if an OSC or ACCESS allocation code or the user name is still in it.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 source "$HERE/${BENCH_CONFIG:-config.sh}"
@@ -31,6 +33,13 @@ find "${DIRS[@]}" -maxdepth 4 \( -path '*/result' -o -path '*/hite_out' -o -path
      \( -name stage_timings.tsv -o -name run_info.txt -o -name time_v.txt -o -name '*.lib.report' \
         -o -name superfamily_counts.tsv -o -name versions.txt -o -name failed.txt \) -print \
   | while read -r f; do mkdir -p "$STAGE/$(dirname "$f")"; cp "$f" "$STAGE/$f"; done
+redact=(-e "s#$BENCH_ROOT#\$BENCH_ROOT#g" -e "s#$HOME#\$HOME#g")
+[ -n "${SHRIMP_SRC:-}" ] && redact+=(-e "s#${SHRIMP_SRC%/}#\$SHRIMP_SRC#g")
+find "$STAGE" -type f -exec sed -i "${redact[@]}" {} +
+if left=$(grep -rlE "PAS[0-9]{4}|bio[0-9]{6}|$(id -un)" "$STAGE"); then
+  echo "allocation code or user name left in (not bundled):"; sed "s#$STAGE/##" <<< "$left"
+  grep -rhoE ".{0,40}(PAS[0-9]{4}|bio[0-9]{6}|$(id -un)).{0,40}" "$STAGE" | sort -u | head; exit 1
+fi
 OUT="$BENCH_ROOT/figure_inputs_$(date +%Y%m%d_%H%M).tar.gz"
 tar -C "$STAGE" -czf "$OUT" .
 echo "$OUT ($(tar -tzf "$OUT" | grep -c -v '/$') files)"

@@ -1,0 +1,6 @@
+job=58149365_10
+state=OUT_OF_MEMORY
+elapsed_s=26559
+mem_used=177.08 GB
+mem_limit=177.98 GB
+last_step=Module 4, Step 3: Run GRF to find inverted repeats

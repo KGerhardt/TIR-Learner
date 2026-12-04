@@ -1,0 +1,2 @@
+host=p0593.ten.osc.edu cpu=Intel(R) Xeon(R) Platinum 8268 CPU @ 2.90GHz threads=48 tool=v4 start=2026-12-04T08:13:46-05:00
+end=2026-12-04T08:14:42-05:00 raw=result/TIR-Learner-Result/TIR-Learner_FinalAnn_filter.fa sequences=17128

@@ -1,0 +1,2 @@
+host=p0543.ten.osc.edu cpu=Intel(R) Xeon(R) Platinum 8268 CPU @ 2.90GHz threads=48
+genome=$BENCH_ROOT/data/vgp/myotis.fa species=none version=v3 start=2026-12-04T09:16:57-05:00

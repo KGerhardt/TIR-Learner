@@ -1,0 +1,203 @@
+Genome:	rice.fa
+Standard annotation:	$BENCH_ROOT/data/rice/Rice_MSU7.fasta.std7.0.1.out.gz
+Testing annotation:	v3.out
+
+sens=TP/(TP+FN)
+spec=TN/(FP+TN)
+accu=(TP+TN)/(TP+TN+FP+FN)
+prec=TP/(TP+FP)
+FDR=1-prec=FP/(TP+FP)
+F1=2TP/(2TP+FP+FN)
+
+Ns removed:	True
+Unknowns included:	False
+
+TE categoy:	ltr
+		
+TP:	0
+FN:	87997528
+TN:	286308458
+FP:	0
+
+		test_true	test_false
+ref_true	0	87997528
+ref_false	0	286308458
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.7649048337688086
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.ltr.lib.report	0.0	1.0	0.7649048337688086	0	1	0.0	0	286308458	0	87997528
+
+TE categoy:	nonltr
+		
+TP:	0
+FN:	7191221
+TN:	367114765
+FP:	0
+
+		test_true	test_false
+ref_true	0	7191221
+ref_false	0	367114765
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9807878546724604
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.nonltr.lib.report	0.0	1.0	0.9807878546724604	0	1	0.0	0	367114765	0	7191221
+
+TE categoy:	line
+		
+TP:	0
+FN:	5871924
+TN:	368434062
+FP:	0
+
+		test_true	test_false
+ref_true	0	5871924
+ref_false	0	368434062
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9843125030867126
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.line.lib.report	0.0	1.0	0.9843125030867126	0	1	0.0	0	368434062	0	5871924
+
+TE categoy:	sine
+		
+TP:	0
+FN:	1319783
+TN:	372986203
+FP:	0
+
+		test_true	test_false
+ref_true	0	1319783
+ref_false	0	372986203
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9964740531827883
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.sine.lib.report	0.0	1.0	0.9964740531827883	0	1	0.0	0	372986203	0	1319783
+
+TE categoy:	tir
+		
+TP:	58733505
+FN:	6030321
+TN:	186036064
+FP:	123506096
+
+		test_true	test_false
+ref_true	58733505	6030321
+ref_false	123506096	186036064
+
+Sensitivity:	0.9068875115562197
+Specificity:	0.6010039601713705
+Accuracy:	0.6539290798304251
+Precision:	0.32228727827383685
+FDR:	0.6777127217261631
+F1 measure:	0.4755683410011959
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.tir.lib.report	0.9068875115562197	0.6010039601713705	0.6539290798304251	0.32228727827383685	0.6777127217261631	0.4755683410011959	58733505	186036064	123506096	6030321
+
+TE categoy:	mite
+		
+TP:	0
+FN:	19429600
+TN:	354876386
+FP:	0
+
+		test_true	test_false
+ref_true	0	19429600
+ref_false	0	354876386
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9480916663726559
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.mite.lib.report	0.0	1.0	0.9480916663726559	0	1	0.0	0	354876386	0	19429600
+
+TE categoy:	helitron
+		
+TP:	0
+FN:	13120351
+TN:	361185635
+FP:	0
+
+		test_true	test_false
+ref_true	0	13120351
+ref_false	0	361185635
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.964947525578712
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.helitron.lib.report	0.0	1.0	0.964947525578712	0	1	0.0	0	361185635	0	13120351
+
+TE categoy:	others
+		
+TP:	0
+FN:	7441296
+TN:	366864690
+FP:	0
+
+		test_true	test_false
+ref_true	0	7441296
+ref_false	0	366864690
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9801197515446627
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.others.lib.report	0.0	1.0	0.9801197515446627	0	1	0.0	0	366864690	0	7441296
+
+TE categoy:	any
+		
+TP:	153280050
+FN:	26838397
+TN:	165227988
+FP:	28959551
+
+		test_true	test_false
+ref_true	153280050	26838397
+ref_false	28959551	165227988
+
+Sensitivity:	0.8509958449730582
+Specificity:	0.8508681290821652
+Accuracy:	0.8509295867899905
+Precision:	0.8410907901406127
+FDR:	0.15890920985938725
+F1 measure:	0.8460143266915932
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+v3.out.any.lib.report	0.8509958449730582	0.8508681290821652	0.8509295867899905	0.8410907901406127	0.15890920985938725	0.8460143266915932	153280050	165227988	28959551	26838397
+

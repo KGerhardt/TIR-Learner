@@ -1,0 +1,203 @@
+Genome:	rice.fa
+Standard annotation:	$BENCH_ROOT/data/rice/Rice_MSU7.fasta.std7.0.1.out.gz
+Testing annotation:	mitetracker.out
+
+sens=TP/(TP+FN)
+spec=TN/(FP+TN)
+accu=(TP+TN)/(TP+TN+FP+FN)
+prec=TP/(TP+FP)
+FDR=1-prec=FP/(TP+FP)
+F1=2TP/(2TP+FP+FN)
+
+Ns removed:	True
+Unknowns included:	False
+
+TE categoy:	ltr
+		
+TP:	0
+FN:	87997528
+TN:	286308458
+FP:	0
+
+		test_true	test_false
+ref_true	0	87997528
+ref_false	0	286308458
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.7649048337688086
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.ltr.lib.report	0.0	1.0	0.7649048337688086	0	1	0.0	0	286308458	0	87997528
+
+TE categoy:	nonltr
+		
+TP:	0
+FN:	7191221
+TN:	367114765
+FP:	0
+
+		test_true	test_false
+ref_true	0	7191221
+ref_false	0	367114765
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9807878546724604
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.nonltr.lib.report	0.0	1.0	0.9807878546724604	0	1	0.0	0	367114765	0	7191221
+
+TE categoy:	line
+		
+TP:	0
+FN:	5871924
+TN:	368434062
+FP:	0
+
+		test_true	test_false
+ref_true	0	5871924
+ref_false	0	368434062
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9843125030867126
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.line.lib.report	0.0	1.0	0.9843125030867126	0	1	0.0	0	368434062	0	5871924
+
+TE categoy:	sine
+		
+TP:	0
+FN:	1319783
+TN:	372986203
+FP:	0
+
+		test_true	test_false
+ref_true	0	1319783
+ref_false	0	372986203
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9964740531827883
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.sine.lib.report	0.0	1.0	0.9964740531827883	0	1	0.0	0	372986203	0	1319783
+
+TE categoy:	tir
+		
+TP:	30934108
+FN:	33829718
+TN:	303065764
+FP:	6476396
+
+		test_true	test_false
+ref_true	30934108	33829718
+ref_false	6476396	303065764
+
+Sensitivity:	0.4776448506918044
+Specificity:	0.979077499491507
+Accuracy:	0.8923177413465143
+Precision:	0.8268829524456554
+FDR:	0.17311704755434462
+F1 measure:	0.6055162387656469
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.tir.lib.report	0.4776448506918044	0.979077499491507	0.8923177413465143	0.8268829524456554	0.17311704755434462	0.6055162387656469	30934108	303065764	6476396	33829718
+
+TE categoy:	mite
+		
+TP:	18532862
+FN:	896738
+TN:	335998744
+FP:	18877642
+
+		test_true	test_false
+ref_true	18532862	896738
+ref_false	18877642	335998744
+
+Sensitivity:	0.9538468110511796
+Specificity:	0.9468050207206518
+Accuracy:	0.9471705483224626
+Precision:	0.4953919359119032
+FDR:	0.5046080640880968
+F1 measure:	0.6521051404128324
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.mite.lib.report	0.9538468110511796	0.9468050207206518	0.9471705483224626	0.4953919359119032	0.5046080640880968	0.6521051404128324	18532862	335998744	18877642	896738
+
+TE categoy:	helitron
+		
+TP:	0
+FN:	13120351
+TN:	361185635
+FP:	0
+
+		test_true	test_false
+ref_true	0	13120351
+ref_false	0	361185635
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.964947525578712
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.helitron.lib.report	0.0	1.0	0.964947525578712	0	1	0.0	0	361185635	0	13120351
+
+TE categoy:	others
+		
+TP:	0
+FN:	7441296
+TN:	366864690
+FP:	0
+
+		test_true	test_false
+ref_true	0	7441296
+ref_false	0	366864690
+
+Sensitivity:	0.0
+Specificity:	1.0
+Accuracy:	0.9801197515446627
+Precision:	0
+FDR:	1
+F1 measure:	0.0
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.others.lib.report	0.0	1.0	0.9801197515446627	0	1	0.0	0	366864690	0	7441296
+
+TE categoy:	any
+		
+TP:	33951869
+FN:	146166578
+TN:	190728904
+FP:	3458635
+
+		test_true	test_false
+ref_true	33951869	146166578
+ref_false	3458635	190728904
+
+Sensitivity:	0.18849745578807928
+Specificity:	0.9821892021609069
+Accuracy:	0.600259630899945
+Precision:	0.9075490936983902
+FDR:	0.09245090630160983
+F1 measure:	0.312159543306031
+
+#Metrics	sens	spec	accu	prec	FDR	F1	TP	TN	FP	FN
+mitetracker.out.any.lib.report	0.18849745578807928	0.9821892021609069	0.600259630899945	0.9075490936983902	0.09245090630160983	0.312159543306031	33951869	190728904	3458635	146166578
+

@@ -1,0 +1,23 @@
+	Command being timed: "/usr/bin/apptainer run -B $BENCH_ROOT/rice/hite -B $BENCH_ROOT/data/rice $BENCH_ROOT/tools/HiTE_3.3.3.sif python /HiTE/main.py --genome $BENCH_ROOT/data/rice/RICE_GENOME_MSU7.fa --thread 48 --out_dir $BENCH_ROOT/rice/hite/hite_out --plant 1 --te_type tir"
+	User time (seconds): 103898.80
+	System time (seconds): 20499.83
+	Percent of CPU this job got: 1937%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:47:00
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 50157724
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1027445
+	Minor (reclaiming a frame) page faults: 4353351262
+	Voluntary context switches: 270511377
+	Involuntary context switches: 22056890
+	Swaps: 0
+	File system inputs: 7128
+	File system outputs: 55415928
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

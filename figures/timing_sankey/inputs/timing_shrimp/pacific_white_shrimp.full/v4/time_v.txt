@@ -1,0 +1,23 @@
+	Command being timed: "python $BENCH_ROOT/TIR-Learner/TIR-Learner4/TIR-Learner.py -f $BENCH_ROOT/timing_shrimp/pacific_white_shrimp.full/v4/pacific_white_shrimp.full.fa -t 48 -o $BENCH_ROOT/timing_shrimp/pacific_white_shrimp.full/v4/result --stage_timings"
+	User time (seconds): 233722.90
+	System time (seconds): 161.59
+	Percent of CPU this job got: 4027%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:36:47
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 18576892
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 4530
+	Minor (reclaiming a frame) page faults: 19030025
+	Voluntary context switches: 221607
+	Involuntary context switches: 3743766
+	Swaps: 0
+	File system inputs: 493880
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
