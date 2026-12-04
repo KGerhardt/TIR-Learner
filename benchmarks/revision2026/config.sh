@@ -9,6 +9,8 @@ export SLURM_PARTITION="FILL_ME"        # Anvil: wholenode ; OSC: cpu
 export THREADS=48                       # thread count used in the manuscript's v3/v4 runs
 export WALLTIME="48:00:00"
 export TIMING_WALLTIME="96:00:00"       # timing jobs (v3 on 4-5 Gb genomes); Anvil wholenode allows 96 h
+export EXCLUSIVE="1"                    # 1: whole node per task (--exclusive); 0: shared partition (Anvil: shared)
+export MEM=""                           # --mem per task, e.g. "180G"; empty = partition default
 
 # --- Locations -----------------------------------------------------------
 export BENCH_ROOT="FILL_ME"             # everything is written under here, e.g. a scratch directory

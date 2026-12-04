@@ -10,6 +10,8 @@ def THREADS 48
 def WALLTIME "48:00:00"
 def TIMING_WALLTIME "96:00:00"
 def BENCH_LOCAL 0
+def EXCLUSIVE 1                                        # 1: --exclusive (whole node); 0: shared partition
+def MEM ""                                            # --mem per task; empty = partition default
 def TL_REPO "$BENCH_ROOT/TIR-Learner"                 # code under test (setup_envs.sh clones it)
 def TOOLS_DIR "$BENCH_ROOT/tools"                     # peer tools + MaskerAide (OSC)
 def GENOMES_TSV "$BENCH_ROOT/genomes.tsv"             # Anvil timing genomes (get_vgp.sh writes it)

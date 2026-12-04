@@ -15,8 +15,10 @@ need() {  # refuse to submit while a setting this job uses is still FILL_ME
 }
 
 COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLTIME"
-        --nodes=1 --ntasks=1 --cpus-per-task="$THREADS" --exclusive
+        --nodes=1 --ntasks=1 --cpus-per-task="$THREADS"
         --output="$BENCH_ROOT/logs/%x_%A_%a.log" --export=ALL,BENCH_CONFIG="$BENCH_CONFIG",BENCH_DIR="$HERE")
+[ "$EXCLUSIVE" = "1" ] && COMMON+=(--exclusive)      # whole node; 0 for shared partitions
+[ -n "$MEM" ] && COMMON+=(--mem="$MEM")             # e.g. 180G; empty = the partition's default
 
 case "${1:?job name}" in
   timing)
