@@ -49,6 +49,20 @@ lists them in a footnote with the failure, memory, step reached and time to fail
 `test/` is the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
 layout before the VGP runs finished; its rendering is stamped TEST DATA.
 
+## timing_stages
+
+Stage timing in v4's units (v4 is the reference): one row per v4 stage, v3's steps summed into the v4 stage
+that now does their work, wall time (log) and core use against genome size; v3 orange, v4 blue, each row
+labelled with v4's speedup for that stage. The three v3 steps that feed several v4 stages (merge,
+TIR/TSD check, post-processing) are split equally. Same inputs as timing_sankey (bundle_figure_inputs.sh);
+recorded failures (failed.txt) are footnoted. Replaces the sankey as the figure; timing_sankey is kept.
+
+```
+cd timing_stages
+python -I plot_timing_stages.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 \
+    --out output/timing_stages.pdf
+```
+
 ## repeat_runtime
 
 Reviewer question on repeat content vs runtime, over the paper's 578 VGP v4 runs (Anvil, `-k 2`).
