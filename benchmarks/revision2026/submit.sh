@@ -5,7 +5,8 @@
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # MaskerAide mask + EDTA lib-test.py for each tool (after rice_tools)
 #   ARRAY=0-2,4-6 bash submit.sh rice_tools   # only some tasks (task numbers as in the .sbatch file)
-# timing and r1p4 refuse to submit while a job of the same name is queued or running (FORCE=1 overrides).
+# timing and r1p4 (whole array) refuse to submit while a job of the same name is queued or running (FORCE=1 overrides);
+# with ARRAY= they submit only those tasks, e.g. ARRAY=1-15:2 reruns the v4 timing tasks.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_CONFIG="${BENCH_CONFIG:-config.sh}"
@@ -30,10 +31,10 @@ COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLT
 
 case "${1:?job name}" in
   timing)
-    need; once tl_timing; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
-    sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
+    need; [ -n "${ARRAY:-}" ] || once tl_timing; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
+    sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array="${ARRAY:-0-$((2 * n - 1))}" "$HERE/timing.sbatch" ;;
   r1p4)
-    need FUGU_GENOME; once tl_r1p4; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
+    need FUGU_GENOME; [ -n "${ARRAY:-}" ] || once tl_r1p4; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
   rice_tools)
     need; sbatch "${COMMON[@]}" --job-name=tl_rice --array="${ARRAY:-0-6}" "$HERE/rice_tools.sbatch" ;;
   rice_eval)

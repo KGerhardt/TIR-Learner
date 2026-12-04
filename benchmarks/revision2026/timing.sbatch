@@ -13,6 +13,9 @@ VERSION=$([ $((idx % 2)) -eq 0 ] && echo v3 || echo v4)
 
 OUT="$BENCH_ROOT/timing/$NAME/$VERSION"
 rm -rf "$OUT"; mkdir -p "$OUT"; cd "$OUT"
+# Own link to the genome: v4 writes its pyfastx index beside the genome (<genome>.fxi); with a private link each
+# v4 run builds its own index (counted in its time, as for a user's first run) and runs never share or race on one.
+ln -s "$(readlink -f "$GENOME")" "$(basename "$GENOME")"; GENOME="$OUT/$(basename "$GENOME")"
 { echo "host=$(hostname) cpu=$(lscpu | sed -n 's/^Model name:\s*//p') threads=$THREADS";
   echo "genome=$GENOME species=$SPECIES version=$VERSION start=$(date -Is)"; } > run_info.txt
 
