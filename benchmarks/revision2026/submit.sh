@@ -5,6 +5,7 @@
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # MaskerAide mask + EDTA lib-test.py for each tool (after rice_tools)
 #   ARRAY=0-2,4-6 bash submit.sh rice_tools   # only some tasks (task numbers as in the .sbatch file)
+# timing and r1p4 refuse to submit while a job of the same name is queued or running (FORCE=1 overrides).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_CONFIG="${BENCH_CONFIG:-config.sh}"
@@ -15,6 +16,12 @@ need() {  # refuse to submit while a setting this job uses is still FILL_ME
   mkdir -p "$BENCH_ROOT/logs"
 }
 
+once() {  # timing/r1p4 tasks share output folders: a second copy of the array would clobber the first
+  [ "${FORCE:-0}" = 1 ] && return
+  local running; running=$(squeue -h -u "$USER" -n "$1" -o %i 2> /dev/null | sort -u | tr '\n' ' ')
+  [ -z "$running" ] || { echo "$1 is already queued or running (jobs: $running). scancel it first, or FORCE=1."; exit 1; }
+}
+
 COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLTIME"
         --nodes=1 --ntasks=1 --cpus-per-task="$THREADS"
         --output="$BENCH_ROOT/logs/%x_%A_%a.log" --export=ALL,BENCH_CONFIG="$BENCH_CONFIG",BENCH_DIR="$HERE")
@@ -23,10 +30,10 @@ COMMON=(--account="$SLURM_ACCOUNT" --partition="$SLURM_PARTITION" --time="$WALLT
 
 case "${1:?job name}" in
   timing)
-    need; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
+    need; once tl_timing; n=$(grep -cv '^\s*\(#\|$\)' "$GENOMES_TSV")
     sbatch "${COMMON[@]}" --time="$TIMING_WALLTIME" --job-name=tl_timing --array=0-$((2 * n - 1)) "$HERE/timing.sbatch" ;;
   r1p4)
-    need FUGU_GENOME; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
+    need FUGU_GENOME; once tl_r1p4; sbatch "${COMMON[@]}" --job-name=tl_r1p4 --array="${ARRAY:-0-5}" "$HERE/r1p4_counts.sbatch" ;;
   rice_tools)
     need; sbatch "${COMMON[@]}" --job-name=tl_rice --array="${ARRAY:-0-6}" "$HERE/rice_tools.sbatch" ;;
   rice_eval)
