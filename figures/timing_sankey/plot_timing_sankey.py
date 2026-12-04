@@ -1,13 +1,16 @@
-"""Stage-timing figure: v3 steps (left) linked to the v4 stages that now do that work (right),
-flanked by one small panel per step with every genome plotted (wall time, then core use).
+"""Stage-timing figure: v3 steps (left) linked to the v4 stages that now do that work (right), with one
+pair of panels per v4 stage on the right (wall time, core use), every genome plotted against genome size.
+Each v4 stage's panels show v4 (blue) and the v3 steps linked to it, summed (orange); a v3 step linked to
+several v4 stages is split equally among them. Each wall panel states v4's speedup for that stage.
 Whole-run times are not drawn (the paper's other figures show them); checkpoint I/O is not drawn either.
 
     python plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 --out output/timing_sankey.pdf
 
-Reads <timing_dir>/<genome>/<v3|v4>/stage_timings.tsv (de novo runs: v3 Module 4, v4 without -s).
+Reads <timing_dir>/<genome>/<v3|v4>/stage_timings.tsv (de novo runs: v3 Module 4, v4 without -s); only
+genomes with both versions finished are plotted, and runs recorded as failed (failed.txt) are footnoted.
 Genome sizes (bp) come from --sizes (name<TAB>bp), or are summed from the FASTA files listed in
 --genomes (genomes.tsv) and written to <out>.sizes.tsv.
-Wall panels share one log axis on both sides; core use = CPU seconds / (wall seconds x threads).
+Wall panels share one log axis; core use = CPU seconds / (wall seconds x threads).
 """
 import argparse
 import re
@@ -65,20 +68,28 @@ def genome_sizes(genomes_tsv, cache):
 
 
 def load(timing_dir, sizes, threads):
-    """{version: {stage_id: [(size_bp, wall_s, core_use or None), ...]}}."""
+    """{version: {v4 stage: [(genome, size_bp, wall_s, core_use or None), ...]}}; v3 steps summed into
+    the v4 stages EDGES links them to (split equally when linked to several). Genomes with both runs only."""
     data = {"v3": {}, "v4": {}}
     for g in sorted(os.listdir(timing_dir)):
-        for v in ("v3", "v4"):
-            f = os.path.join(timing_dir, g, v, "stage_timings.tsv")
-            if g not in sizes or not os.path.exists(f):
-                continue
+        files = {v: os.path.join(timing_dir, g, v, "stage_timings.tsv") for v in ("v3", "v4")}
+        if g not in sizes or not all(os.path.exists(f) for f in files.values()):
+            continue
+        for v, f in files.items():
+            acc = {}
             for r in csv.DictReader(open(f), delimiter="\t"):
-                wall, cpu = float(r["wall_s"]), float(r["cpu_total_s"])
-                use = cpu / (wall * threads) if wall > 0.05 else None    # too short to mean anything
-                data[v].setdefault(r["stage_id"], []).append((sizes[g], wall, use))
+                homes = [r["stage_id"]] if v == "v4" else EDGES.get(r["stage_id"], [])
+                for h in homes:
+                    w, c = acc.get(h, (0.0, 0.0))
+                    acc[h] = (w + float(r["wall_s"]) / len(homes), c + float(r["cpu_total_s"]) / len(homes))
+            for k, _ in V4_STAGES:
+                if k in acc:
+                    w, c = acc[k]
+                    use = c / (w * threads) if w > 0.05 else None    # too short to mean anything
+                    data[v].setdefault(k, []).append((g, sizes[g], w, use))
     for v in data:
         for k in data[v]:
-            data[v][k].sort()
+            data[v][k].sort(key=lambda t: t[1])
     return data
 
 
@@ -133,8 +144,7 @@ def main():
     unit, scale = ("Gb", 1e9) if gb else ("Mb", 1e6)
     xmax = max(sizes.values()) / scale * 1.05
 
-    drawn = {"v3": {k for k, _ in V3_STEPS}, "v4": {k for k, _ in V4_STAGES}}
-    walls = [w for v in data for k in data[v] if k in drawn[v] for _, w, _ in data[v][k] if w > 0]
+    walls = [w for v in data for k in data[v] for _, _, w, _ in data[v][k] if w > 0]
     ylo = 10 ** math.floor(math.log10(min(walls)))
     yhi = 10 ** math.ceil(math.log10(max(walls)))
 
@@ -143,9 +153,8 @@ def main():
                          "xtick.major.size": 2, "ytick.major.size": 2, "text.color": INK,
                          "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2})
     fig = plt.figure(figsize=(7.2, 8.6))
-    # columns (figure fractions): v3 use | v3 wall | sankey | v4 wall | v4 use
-    COL = {"u3": (0.055, 0.115), "w3": (0.155, 0.300), "sk": (0.305, 0.695),
-           "w4": (0.700, 0.845), "u4": (0.885, 0.945)}
+    # columns (figure fractions): sankey | v4-stage wall | v4-stage core use
+    COL = {"sk": (0.02, 0.56), "w4": (0.575, 0.80), "u4": (0.855, 0.945)}
     TOP, BOT = 0.935, 0.045     # band the step rows fill
 
     def rows(n):
@@ -155,51 +164,53 @@ def main():
     ylabels = {0.01: "10 ms", 1: "1 s", 60: "1 min", 3600: "1 h", 86400: "1 d"}
     yticks = [t for t in ylabels if ylo <= t <= yhi]
 
-    def panel(col, y, h, pts, kind, color, side, bottom=False):
+    def panel(col, y, h, series, kind, bottom=False):
+        """series: [(pts, color)], pts = [(genome, size_bp, wall_s, core_use)]."""
         x0, x1 = COL[col]
-        ax = fig.add_axes([x0, y + 0.12 * h, x1 - x0, 0.76 * h])
-        xs = [s / scale for s, _, _ in pts]
+        ax = fig.add_axes([x0, y + 0.14 * h, x1 - x0, 0.66 * h])
         if kind == "wall":
-            ys = [max(w, ylo) for _, w, _ in pts]
             ax.set_yscale("log"); ax.set_ylim(ylo, yhi)
             ax.set_yticks(yticks); ax.set_yticklabels([ylabels[t] for t in yticks])
             ax.minorticks_off()
             for t in yticks:
                 ax.axhline(t, color=GRID, lw=0.5, zorder=0)
-            floor = [w <= ylo for _, w, _ in pts]
         else:
-            ys = [None if u is None else 100 * u for _, _, u in pts]
             ax.set_ylim(0, 105); ax.set_yticks([0, 50, 100])
             ax.axhline(50, color=GRID, lw=0.5, zorder=0)
-            floor = [False] * len(pts)
-        keep = [(x, yv, f) for x, yv, f in zip(xs, ys, floor) if yv is not None]
-        if keep:
-            ax.plot([k[0] for k in keep], [k[1] for k in keep], color=color, lw=1, zorder=2)
-            for x, yv, f in keep:
-                ax.plot(x, yv, "o", ms=2.6, mfc="white" if f else color, mec=color, mew=0.7, zorder=3)
+        for pts, color in series:
+            if kind == "wall":
+                keep = [(s / scale, max(w, ylo), w <= ylo) for _, s, w, _ in pts]
+            else:
+                keep = [(s / scale, 100 * u, False) for _, s, _, u in pts if u is not None]
+            if keep:
+                ax.plot([k[0] for k in keep], [k[1] for k in keep], color=color, lw=1, zorder=2)
+                for x, yv, f in keep:
+                    ax.plot(x, yv, "o", ms=2.6, mfc="white" if f else color, mec=color, mew=0.7, zorder=3)
         ax.set_xlim(0, xmax)
-        for s in ("top", "right" if side == "left" else "left"):
-            ax.spines[s].set_visible(False)
-        if side == "right":
-            ax.yaxis.tick_right()
+        for sp in ("top", "left"):
+            ax.spines[sp].set_visible(False)
+        ax.yaxis.tick_right()
         ax.tick_params(labelsize=5, pad=1)
         if not bottom:
             ax.set_xticklabels([])
         return ax
 
-    # step rows
+    # step rows; flanking panels on the v4 side only, x tick labels and titles on the bottom row
     r3, r4 = rows(len(V3_STEPS)), rows(len(V4_STAGES))
-    # x tick labels and axis titles only on each side's bottom row
-    for steps, rr, v, wc, uc, side, color in ((V3_STEPS, r3, "v3", "w3", "u3", "left", V3_COLOR),
-                                               (V4_STAGES, r4, "v4", "w4", "u4", "right", V4_COLOR)):
-        for i, ((sid, _), (y, h)) in enumerate(zip(steps, rr)):
-            last = i == len(steps) - 1
-            pts = data[v].get(sid, [])
-            aw = panel(wc, y, h, pts, "wall", color, side, bottom=last)
-            au = panel(uc, y, h, pts, "use", color, side, bottom=last)
-            if last:
-                aw.set_xlabel(f"genome size ({unit})", labelpad=1)
-                au.set_xlabel(f"({unit})", labelpad=1)
+    for i, ((sid, _), (y, h)) in enumerate(zip(V4_STAGES, r4)):
+        last = i == len(V4_STAGES) - 1
+        series = [(data["v3"].get(sid, []), V3_COLOR), (data["v4"].get(sid, []), V4_COLOR)]
+        aw = panel("w4", y, h, series, "wall", bottom=last)
+        au = panel("u4", y, h, series, "use", bottom=last)
+        v3w = {g: w for g, _, w, _ in data["v3"].get(sid, [])}
+        sp = [v3w[g] / w for g, _, w, _ in data["v4"].get(sid, []) if g in v3w and w > 0.05 and v3w[g] > 0.05]
+        if sp:
+            lo, hi = min(sp), max(sp)
+            txt = f"v4 {lo:.0f}\u00d7 faster" if round(lo) == round(hi) else f"v4 {lo:.0f}\u2013{hi:.0f}\u00d7 faster"
+            aw.text(0.0, 1.03, txt, transform=aw.transAxes, ha="left", va="bottom", fontsize=5.5, color=INK2)
+        if last:
+            aw.set_xlabel(f"genome size ({unit})", labelpad=1)
+            au.set_xlabel(f"({unit})", labelpad=1)
 
     # sankey
     sx0, sx1 = COL["sk"]
@@ -243,10 +254,16 @@ def main():
 
     # headers
     hy = TOP + 0.012
-    for col, txt, ha in (("u3", "core use (%)", "center"), ("w3", "wall time", "center"),
-                         ("w4", "wall time", "center"), ("u4", "core use (%)", "center")):
+    for col, txt in (("w4", "wall time"), ("u4", "core use (%)")):
         x0, x1 = COL[col]
-        fig.text((x0 + x1) / 2, hy, txt, ha=ha, va="bottom", fontsize=6, color=INK2)
+        fig.text((x0 + x1) / 2, hy, txt, ha="center", va="bottom", fontsize=6, color=INK2)
+    # key for the panels: same colours as the step / stage columns
+    lx = COL["w4"][0]
+    for k, (txt, col) in enumerate((("v3 (linked steps summed)", V3_COLOR), ("v4", V4_COLOR))):
+        yy = hy + 0.028 - k * 0.0
+        xx = lx + k * 0.19
+        fig.add_artist(plt.Line2D([xx, xx + 0.02], [yy + 0.004, yy + 0.004], color=col, lw=1, transform=fig.transFigure))
+        fig.text(xx + 0.024, yy, txt, ha="left", va="bottom", fontsize=6, color=INK)
     fig.text(sx0 + 0.005, hy, "TIR-Learner v3 steps", ha="left", va="bottom", fontsize=7, weight="bold", color=V3_COLOR)
     fig.text(sx1 - 0.005, hy, "TIR-Learner v4 stages", ha="right", va="bottom", fontsize=7, weight="bold", color=V4_COLOR)
     failed = failures(a.timing_dir, sizes)

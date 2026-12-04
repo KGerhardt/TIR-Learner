@@ -30,11 +30,14 @@ Plotting environment: `conda create -n tl-plot -c conda-forge python=3.12 matplo
 
 ## timing_sankey
 
-v3's de novo steps (left) linked to the v4 stages that now do that work (right). Each step has a
-wall-time panel (log axis shared by both sides) and a core-use panel, with every genome plotted against
-genome size. Not drawn: whole-run times (shown by the paper's speedup figures) and checkpoint I/O
-(v3 ~1-3 s, v4 0 s). Runs: OSC Pitzer `cpu-exp`, whole 48-core node
-(Xeon Platinum 8268) per run, v3 `-s others`, v4 without `-s`.
+v3's de novo steps (left) linked to the v4 stages that now do that work (right). One pair of panels per v4
+stage on the right: wall time (log) and core use against genome size, v4 in blue and the v3 steps linked to
+that stage summed in orange (a v3 step linked to several stages is split equally), with v4's speedup for the
+stage above each wall panel. Only genomes where both versions finished are plotted; runs recorded as failed
+(`failed.txt`, from `benchmarks/revision2026/record_failure.sh`) are footnoted with the failure, memory, step
+reached and time to failure. Not drawn: whole-run times (the paper's speedup figures show them) and
+checkpoint I/O (v3 ~1-3 s, v4 0 s). Runs: OSC Pitzer `cpu-exp`, whole 48-core node (Xeon Platinum 8268)
+per run, v3 `-s others`, v4 without `-s`.
 
 ```
 cd timing_sankey
@@ -42,37 +45,12 @@ python -I plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --
     --out output/timing_sankey.pdf
 ```
 
-Runs that failed as a result (v3 out of memory on a whole node; recorded on the cluster with
-`benchmarks/revision2026/record_failure.sh`, which writes `failed.txt`) have no step times; the figure
-lists them in a footnote with the failure, memory, step reached and time to failure.
-
-`test/provisional_inputs/` + `test/timing_stages_provisional.*`: the timing_stages layout drawn from the first
-four OSC genomes as pasted from the terminal (CPU rebuilt from rounded core-use %, sizes from
-timing_genomes.tsv, v4 OUTPUT times invented), stamped PROVISIONAL. Layout work on the timing figures happens
-in `test/`:
-```
-cd timing_stages
-python -I plot_timing_stages.py ../timing_sankey/test/provisional_inputs/timing \
-    --sizes ../timing_sankey/test/provisional_inputs/genome_sizes.tsv --threads 48 \
-    --out ../timing_sankey/test/timing_stages_provisional.pdf --note PROVISIONAL
-```
-
-`test/` is also the same figure on local rice Chr1 slices (1.25-10 Mb, 16 threads), used to check the
-layout before the VGP runs finished; its rendering is stamped TEST DATA.
-
-## timing_stages
-
-Stage timing in v4's units (v4 is the reference): one row per v4 stage, v3's steps summed into the v4 stage
-that now does their work, wall time (log) and core use against genome size; v3 orange, v4 blue, each row
-labelled with v4's speedup for that stage. The three v3 steps that feed several v4 stages (merge,
-TIR/TSD check, post-processing) are split equally. Same inputs as timing_sankey (bundle_figure_inputs.sh);
-recorded failures (failed.txt) are footnoted. Replaces the sankey as the figure; timing_sankey is kept.
-
-```
-cd timing_stages
-python -I plot_timing_stages.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 \
-    --out output/timing_stages.pdf
-```
+Layout work happens in `test/`:
+- `test/provisional_inputs/` + `test/timing_sankey_provisional.*`: the first four OSC genomes as pasted from
+  the terminal (CPU rebuilt from rounded core-use %, sizes from timing_genomes.tsv, v4 OUTPUT times invented),
+  stamped PROVISIONAL:
+  `python -I plot_timing_sankey.py test/provisional_inputs/timing --sizes test/provisional_inputs/genome_sizes.tsv --threads 48 --out test/timing_sankey_provisional.pdf --note PROVISIONAL`
+- `test/inputs/` + `test/timing_sankey_test.*`: local rice Chr1 slices (1.25-10 Mb, 16 threads), stamped TEST DATA.
 
 ## repeat_runtime
 
