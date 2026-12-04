@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__
 .idea
+
+# local copies of the Fig 2A shrimp test genomes (2.6 GB)
+shrimps/
