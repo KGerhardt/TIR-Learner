@@ -100,6 +100,13 @@ if ! python -c "import Bio, sys; sys.exit(Bio.__version__ != '1.79')" 2>/dev/nul
 fi
 cd "$TOOLS_DIR"
 [ -d MITE-Tracker ] || git clone https://github.com/INTABiotechMJ/MITE-Tracker.git
+# MITE-Tracker runs ./vsearch-2.7.1/bin/vsearch from its own folder (its readme installs 2.7.1 there); official 2.7.1 build
+if [ ! -x MITE-Tracker/vsearch-2.7.1/bin/vsearch ]; then
+  curl -fsSL -o vsearch-2.7.1.tgz https://github.com/torognes/vsearch/releases/download/v2.7.1/vsearch-2.7.1-linux-x86_64.tar.gz
+  echo "7b766fa2d40d708f6e89f53e680123bb9c68551edc856951befea66c9b05a4df  vsearch-2.7.1.tgz" | sha256sum -c --quiet
+  tar -xzf vsearch-2.7.1.tgz && rm -rf MITE-Tracker/vsearch-2.7.1 && mv vsearch-2.7.1-linux-x86_64 MITE-Tracker/vsearch-2.7.1 && rm vsearch-2.7.1.tgz
+fi
+MITE-Tracker/vsearch-2.7.1/bin/vsearch --version 2>&1 | sed -n 1p
 [ -d mitehunter ]   || git clone https://github.com/robsyme/mitehunter.git
 # MITE-Hunter ships *.npl templates; its installer writes the runnable *.pl with tool paths filled in.
 if [ ! -s mitehunter/MITE_Hunter_manager.pl ]; then
