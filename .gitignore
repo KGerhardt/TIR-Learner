@@ -5,3 +5,4 @@ __pycache__
 # local copies of the Fig 2A shrimp test genomes (2.6 GB)
 shrimps/
 figures/figure_inputs_*.tar.gz
+TIR-Learner_revision_changes.txt
