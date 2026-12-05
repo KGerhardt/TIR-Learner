@@ -1,7 +1,9 @@
 """HiTE's non-TIR repeats as an exclusion canvas for TIR-Learner v4's rice library (exploratory).
 
+  0. ARRAY=7 BENCH_CONFIG=config.osc.sh bash submit.sh rice_tools   (HiTE with --te_type all; the benchmark's
+       HiTE run is TIR-only and finds no other classes)
   1. python3 -I hite_exclusion.py prep $BENCH_ROOT/rice
-       rice/hite_nontir/library.fa = HiTE's consensi (hite_out/confident_TE.cons.fa) whose class is LTR,
+       rice/hite_nontir/library.fa = HiTE's consensi (hite_all/hite_out/confident_TE.cons.fa) whose class is LTR,
        non-LTR or Helitron by lib-test.py's category patterns. Mask rice with it:
        EVAL_TOOLS=hite_nontir BENCH_CONFIG=config.osc.sh bash submit.sh rice_variants
   2. python3 -I hite_exclusion.py filter $BENCH_ROOT/rice <curated .out[.gz]>
@@ -116,7 +118,7 @@ def fasta(path):
 
 
 def prep(rice):
-    src = os.path.join(rice, "hite", "hite_out", "confident_TE.cons.fa")
+    src = os.path.join(rice, "hite_all", "hite_out", "confident_TE.cons.fa")   # rice_tools ARRAY=7 (--te_type all)
     d = os.path.join(rice, "hite_nontir")
     os.makedirs(d, exist_ok=True)
     n = collections.Counter()

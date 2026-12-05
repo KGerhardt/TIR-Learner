@@ -8,7 +8,7 @@
 set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 source "$BENCH_DIR/common.sh"
-TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
+TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder hite_all)   # 7 = exploratory, not in the table
 TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
 TL_LIB_FILE="${TL_LIB_FILE:-TIR-Learner_FinalAnn_filter.fa}"   # TIR-Learner output scored as the library
 
@@ -47,6 +47,12 @@ case $TOOL in
         python /HiTE/main.py --genome "$(readlink -f rice.fa)" --thread "$THREADS" --out_dir "$OUT/hite_out" \
         --plant 1 --te_type tir > run.log 2>&1
     RAW=$(ls hite_out/confident_tir*.fa | sed -n 1p); FORMAT=keep_or_mite ;;
+  hite_all)   # every TE type: the LTR / Helitron / non-LTR consensi are hite_exclusion.py's canvas (ARRAY=7)
+    APPT=$(command -v apptainer || command -v singularity)
+    "${T[@]}" "$APPT" run -B "$OUT" -B "$(dirname "$(readlink -f rice.fa)")" "$TOOLS_DIR/HiTE_3.3.3.sif" \
+        python /HiTE/main.py --genome "$(readlink -f rice.fa)" --thread "$THREADS" --out_dir "$OUT/hite_out" \
+        --plant 1 --te_type all > run.log 2>&1
+    RAW=hite_out/confident_TE.cons.fa; FORMAT=keep_or_mite ;;
   mitehunter)
     activate "$ENV_PEERS"
     "${T[@]}" perl "$TOOLS_DIR/mitehunter/MITE_Hunter_manager.pl" -i rice.fa -g rice -c "$THREADS" -n 5 -S "$MH_STEPS" > run.log 2>&1
