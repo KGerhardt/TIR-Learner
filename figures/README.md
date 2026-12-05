@@ -33,9 +33,10 @@ Plotting environment: `conda create -n tl-plot -c conda-forge python=3.12 matplo
 v3's de novo steps (left) linked to the v4 stages that now do that work (right). One pair of panels per v4
 stage on the right: wall time (log) and core use against genome size, v4 in blue and the v3 steps linked to
 that stage summed in orange (a v3 step linked to several stages is split equally), with v4's speedup for the
-stage above each wall panel. Only genomes where both versions finished are plotted; runs recorded as failed
-(`failed.txt`, from `benchmarks/revision2026/record_failure.sh`) are footnoted with the failure, memory, step
-reached and time to failure. Not drawn: whole-run times (the paper's speedup figures show them) and
+stage above each wall panel (from genomes where both versions finished). Every finished run is plotted; a run
+recorded as failed (`failed.txt`, from `benchmarks/revision2026/record_failure.sh`) is drawn as an X at its
+elapsed time at failure, in the panel of the v4 stage holding the step it failed in, and footnoted with the
+failure, memory, step reached and time to failure. Not drawn: whole-run times (the paper's speedup figures show them) and
 checkpoint I/O (v3 ~1-3 s, v4 0 s). Runs: OSC Pitzer `cpu-exp`, whole 48-core node (Xeon Platinum 8268)
 per run, v3 `-s others`, v4 without `-s`.
 

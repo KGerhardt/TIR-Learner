@@ -6,8 +6,10 @@ Whole-run times are not drawn (the paper's other figures show them); checkpoint 
 
     python plot_timing_sankey.py inputs/timing --sizes inputs/genome_sizes.tsv --threads 48 --out output/timing_sankey.pdf
 
-Reads <timing_dir>/<genome>/<v3|v4>/stage_timings.tsv (de novo runs: v3 Module 4, v4 without -s); only
-genomes with both versions finished are plotted, and runs recorded as failed (failed.txt) are footnoted.
+Reads <timing_dir>/<genome>/<v3|v4>/stage_timings.tsv (de novo runs: v3 Module 4, v4 without -s). Every finished
+run is plotted; the speedup ranges use genomes where both versions finished. A run recorded as failed
+(failed.txt, record_failure.sh) is drawn as an X at its elapsed time at failure, in the panel of the v4 stage
+holding the step it failed in, and footnoted.
 Genome sizes (bp) come from --sizes (name<TAB>bp), or are summed from the FASTA files listed in
 --genomes (genomes.tsv) and written to <out>.sizes.tsv.
 Wall panels share one log axis; core use = CPU seconds / (wall seconds x threads).
@@ -69,13 +71,15 @@ def genome_sizes(genomes_tsv, cache):
 
 def load(timing_dir, sizes, threads):
     """{version: {v4 stage: [(genome, size_bp, wall_s, core_use or None), ...]}}; v3 steps summed into
-    the v4 stages EDGES links them to (split equally when linked to several). Genomes with both runs only."""
+    the v4 stages EDGES links them to (split equally when linked to several). Every finished run."""
     data = {"v3": {}, "v4": {}}
     for g in sorted(os.listdir(timing_dir)):
         files = {v: os.path.join(timing_dir, g, v, "stage_timings.tsv") for v in ("v3", "v4")}
-        if g not in sizes or not all(os.path.exists(f) for f in files.values()):
+        if g not in sizes:
             continue
         for v, f in files.items():
+            if not os.path.exists(f):
+                continue
             acc = {}
             for r in csv.DictReader(open(f), delimiter="\t"):
                 homes = [r["stage_id"]] if v == "v4" else EDGES.get(r["stage_id"], [])
@@ -103,6 +107,17 @@ def failures(timing_dir, sizes):
                 kv = dict(l.rstrip("\n").split("=", 1) for l in open(f) if "=" in l)
                 out.append((v, g, sizes.get(g), kv))
     return out
+
+
+def failure_marks(failed):
+    """{v4 stage: [(version, size_bp, elapsed_s)]}: where to draw each failed run's X."""
+    marks = {}
+    for v, g, size, kv in failed:
+        m = re.match(r"Module (\d+), Step (\d+)", kv.get("last_step", ""))
+        homes = EDGES.get(f"M{m.group(1)}.S{m.group(2)}", []) if m else []
+        if homes and size and kv.get("elapsed_s"):
+            marks.setdefault(homes[-1], []).append((v, size, float(kv["elapsed_s"])))
+    return marks
 
 
 def failure_text(failed, unit, scale):
@@ -156,7 +171,10 @@ def main():
     unit, scale = ("Gb", 1e9) if gb else ("Mb", 1e6)
     xmax = max(sizes.values()) / scale * 1.05
 
-    walls = [w for v in data for k in data[v] for _, _, w, _ in data[v][k] if w > 0]
+    failed = failures(a.timing_dir, sizes)
+    marks = failure_marks(failed)
+    walls = [w for v in data for k in data[v] for _, _, w, _ in data[v][k] if w > 0] + \
+            [e for k in marks for _, _, e in marks[k]]
     ylo = 10 ** math.floor(math.log10(min(walls)))
     yhi = 10 ** math.ceil(math.log10(max(walls)))
 
@@ -213,6 +231,8 @@ def main():
         last = i == len(V4_STAGES) - 1
         series = [(data["v3"].get(sid, []), V3_COLOR), (data["v4"].get(sid, []), V4_COLOR)]
         aw = panel("w4", y, h, series, "wall", bottom=last)
+        for v, size, e in marks.get(sid, []):
+            aw.plot(size / scale, e, "x", ms=4, mew=1, color=V3_COLOR if v == "v3" else V4_COLOR, zorder=4)
         au = panel("u4", y, h, series, "use", bottom=last)
         v3w = {g: w for g, _, w, _ in data["v3"].get(sid, [])}
         sp = [v3w[g] / w for g, _, w, _ in data["v4"].get(sid, []) if g in v3w and w > 0.05 and v3w[g] > 0.05]
@@ -276,9 +296,14 @@ def main():
         xx = lx + k * 0.19
         fig.add_artist(plt.Line2D([xx, xx + 0.02], [yy + 0.004, yy + 0.004], color=col, lw=1, transform=fig.transFigure))
         fig.text(xx + 0.024, yy, txt, ha="left", va="bottom", fontsize=6, color=INK)
+    if marks:
+        yy = hy + 0.012
+        fig.add_artist(plt.Line2D([lx + 0.01], [yy + 0.004], marker="x", ms=4, mew=1, color=V3_COLOR,
+                                  transform=fig.transFigure))
+        fig.text(lx + 0.024, yy, "v3 out of memory: elapsed time at failure", ha="left", va="bottom",
+                 fontsize=6, color=INK)
     fig.text(sx0 + 0.005, hy, "TIR-Learner v3 steps", ha="left", va="bottom", fontsize=7, weight="bold", color=V3_COLOR)
     fig.text(sx1 - 0.005, hy, "TIR-Learner v4 stages", ha="right", va="bottom", fontsize=7, weight="bold", color=V4_COLOR)
-    failed = failures(a.timing_dir, sizes)
     if failed:
         fig.text(0.5, 0.004, "Not finished: " + failure_text(failed, unit, scale), ha="center", va="bottom",
                  fontsize=6, color=INK2, wrap=True)
