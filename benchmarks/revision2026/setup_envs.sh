@@ -93,6 +93,7 @@ fi
 # Envs made before these pins: MITE-Tracker imports Bio.SeqUtils.GC (removed in Biopython 1.80);
 # MITE-Hunter's installer needs mdust.
 activate "$ENV_PEERS"
+command -v mm2plus > /dev/null || "$MAMBA" install -y $(env_flag "$ENV_PEERS") -c conda-forge -c bioconda mm2plus   # hite_filter
 if ! python -c "import Bio, sys; sys.exit(Bio.__version__ != '1.79')" 2>/dev/null || ! command -v mdust > /dev/null; then
   deactivate
   "$MAMBA" install -y $(env_flag "$ENV_PEERS") -c conda-forge -c bioconda "biopython=1.79" mdust
