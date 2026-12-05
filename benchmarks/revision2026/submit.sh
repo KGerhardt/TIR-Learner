@@ -47,8 +47,9 @@ case "${1:?job name}" in
   rice_eval)
     need; sbatch "${COMMON[@]}" --job-name=tl_rice_eval --array="${ARRAY:-0-6}" "$HERE/rice_eval.sbatch" ;;
   rice_variants)   # score the filtered v4 libraries written by filter_variants.py
-    need; V="$BENCH_ROOT/rice/variants.txt"; [ -s "$V" ] || { echo "no $V: run python3 -I filter_variants.py $BENCH_ROOT/rice"; exit 1; }
-    n=$(wc -w < "$V")
-    EVAL_TOOLS="$(cat "$V")" sbatch "${COMMON[@]}" --job-name=tl_rice_var --array="${ARRAY:-0-$((n - 1))}" "$HERE/rice_eval.sbatch" ;;
+    need; V="$BENCH_ROOT/rice/variants.txt"   # or an explicit list: EVAL_TOOLS="ex20 ex50" submit.sh rice_variants
+    [ -n "${EVAL_TOOLS:-}" ] || [ -s "$V" ] || { echo "no $V: run python3 -I filter_variants.py $BENCH_ROOT/rice"; exit 1; }
+    L="${EVAL_TOOLS:-$(cat "$V")}"; n=$(wc -w <<< "$L")
+    EVAL_TOOLS="$L" sbatch "${COMMON[@]}" --job-name=tl_rice_var --array="${ARRAY:-0-$((n - 1))}" "$HERE/rice_eval.sbatch" ;;
   *) echo "unknown job: $1"; exit 1 ;;
 esac

@@ -124,7 +124,9 @@ def main():
                     out.write(f">{lib[i][0]}\n{lib[i][1]}\n")
             bp = sum(len(lib[i][1]) for i in kept)
             summ.write(f"{name}\t{rule}\t{len(kept)}\t{len(kept) / len(lib):.3f}\t{bp}\t{bp / total_bp:.3f}\n")
-    open(os.path.join(rice, "variants.txt"), "w").write(" ".join(rules) + "\n")
+    vf = os.path.join(rice, "variants.txt")              # keep variants other scripts added (hite_exclusion.py)
+    have = open(vf).read().split() if os.path.exists(vf) else []
+    open(vf, "w").write(" ".join(list(rules) + [v for v in have if v not in rules]) + "\n")
     print(open(os.path.join(rice, "variants_summary.tsv")).read(), end="")
     print(f"FMEA: {sum(len(v) for v in regions.values())} merged regions, "
           f"{sum(b - a + 1 for v in regions.values() for a, b in v) / 1e6:.1f} Mbp")
