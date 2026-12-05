@@ -1,0 +1,29 @@
+analysis	software	version_or_commit	source	note
+VGP v4 runs (Fig 2C-D)	TIR-Learner v4	04390b2 (2026-06-16)	github.com/lutianyu2001/TIR-Learner	last commit before the revision; environment.yml at that commit pins the dependencies below
+VGP v4 runs (Fig 2C-D)	Python	3.11.14	conda-forge	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	PyTorch	2.10.0	conda-forge	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	Keras	3.12.0	conda-forge	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	NumPy	2.4.1	conda-forge	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	pyfastx	2.3.0	bioconda	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	pywfa	0.5.1	bioconda	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	BLAST+	2.17.0	bioconda	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	CD-HIT	4.8.1	bioconda	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	GenomeTools	1.6.6	bioconda	pinned in environment.yml @ 04390b2
+VGP v4 runs (Fig 2C-D)	grfmite-rs	NOT PINNED	bioconda	whichever release bioconda served when the environment was built
+VGP v4 runs (Fig 2C-D)	tirvish-rs	NOT RECORDED	-	not in environment.yml @ 04390b2; installed separately
+VGP v3 vs v4 (Fig 2B)	TIR-Learner v3	TO FILL	-	release used for the v3 times (EDTA runs?)
+Revision: stage timing (Fig Sx), shrimp rerun	TIR-Learner v3	a1b80d8 (2026-12-03)	KGerhardt/TIR-Learner, branch v3-stage-timers	v3.0.7 plus stage timers only
+Revision: stage timing (Fig Sx), shrimp rerun	TIR-Learner v4	ee535ce (2026-12-04)	KGerhardt/TIR-Learner, branch fix/tsd-motif-family	revision code with stage timers
+Revision: R1.4 counts	TIR-Learner v4 "before"	04390b2 (2026-06-16)	KGerhardt/TIR-Learner	v4 as submitted; pywfa import switched to wfa2py (identical alignments)
+Revision: R1.4 counts	TIR-Learner v4 "motif fix"	190c60f (2026-12-03)	KGerhardt/TIR-Learner	TSD motif fix only
+Revision: R1.4 counts	TIR-Learner v4 "all fixes"	ba7ca52 (2026-12-03)	KGerhardt/TIR-Learner	revision branch at run time
+Revision: rice accuracy	TIR-Learner v4	NOT RECORDED	KGerhardt/TIR-Learner, branch fix/tsd-motif-family	branch head at run time (2026-12-04); run_info.txt has no commit
+Revision: rice accuracy	TIR-Learner v3	NOT RECORDED	KGerhardt/TIR-Learner, branch v3-stage-timers	branch head at run time (2026-12-04)
+Revision: rice accuracy	TIR-Learner 2.5	EDTA 2.1.0	bioconda edta=2.1.0	bin/TIR-Learner2.5 as shipped in EDTA 2.1.0
+Revision: rice accuracy	HiTE	3.3.3	docker://kanghu/hite:3.3.3 (Apptainer)	--plant 1 --te_type tir
+Revision: rice accuracy	MITE-Hunter	robsyme fork 0d071bb	github.com/robsyme/mitehunter	worker3 patched: identify_TE and blastall calls via system() (as in the original MITE-Hunter)
+Revision: rice accuracy	MITE-Tracker	NOT RECORDED	github.com/INTABiotechMJ/MITE-Tracker	cloned at HEAD; bundled vsearch 2.7.1
+Revision: rice accuracy	miteFinder	v3.0	github.com/screamer/miteFinder	tag v3.0
+Revision: rice accuracy	MaskerAide	439e1f5	KGerhardt/MaskerAide (private)	output identical to RepeatMasker
+Revision: rice accuracy	EDTA lib-test.py + rice standard	1863b32	github.com/oushujun/EDTA	Rice_MSU7.fasta.std7.0.1.out
+Revision: HiTE filter experiment	mm2plus	1.3	bioconda	replaces minimap2 inside HiTE's copy search
