@@ -33,7 +33,8 @@ def main():
     a = ap.parse_args()
     with open(a.out, "w") as f:
         f.write("\t".join(["tool", "library_seqs"] + METRICS + ["tool_wall_h", "tool_peak_gb"]) + "\n")
-        for tool in TOOLS:
+        v = os.path.join(a.rice_dir, "variants.txt")     # filtered v4 libraries (filter_variants.py)
+        for tool in TOOLS + (open(v).read().split() if os.path.exists(v) else []):
             d = os.path.join(a.rice_dir, tool)
             report = os.path.join(d, "eval", f"{tool}.out.repeatmasker.lib.report")
             if not os.path.exists(report):

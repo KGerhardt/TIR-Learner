@@ -9,6 +9,7 @@ set -euo pipefail
 source "${BENCH_DIR:?submit with submit.sh}/${BENCH_CONFIG:-config.sh}"
 source "$BENCH_DIR/common.sh"
 TOOLS=(v2.5 v3 v4 hite mitehunter mitetracker mitefinder)
+[ -n "${EVAL_TOOLS:-}" ] && read -ra TOOLS <<< "$EVAL_TOOLS"   # filtered v4 libraries (filter_variants.py)
 TOOL=${TOOLS[$SLURM_ARRAY_TASK_ID]}
 DIR="$BENCH_ROOT/rice/$TOOL"
 [ -s "$DIR/library.fa" ] || { echo "$DIR/library.fa missing; run rice_tools first"; exit 1; }

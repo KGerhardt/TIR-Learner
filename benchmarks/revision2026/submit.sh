@@ -5,6 +5,7 @@
 #   BENCH_CONFIG=config.anvil.sh bash submit.sh r1p4        # R1.4 superfamily counts, fugu + rice, 3 code versions
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_tools  # rice: v2.5, v3, v4, HiTE, MITE-Hunter, MITE-Tracker, miteFinder
 #   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_eval   # MaskerAide mask + EDTA lib-test.py for each tool (after rice_tools)
+#   BENCH_CONFIG=config.osc.sh   bash submit.sh rice_variants   # the same for filter_variants.py's filtered v4 libraries
 #   ARRAY=0-2,4-6 bash submit.sh rice_tools   # only some tasks (task numbers as in the .sbatch file)
 # timing and r1p4 (whole array) refuse to submit while a job of the same name is queued or running (FORCE=1 overrides);
 # with ARRAY= they submit only those tasks, e.g. ARRAY=1-15:2 reruns the v4 timing tasks.
@@ -45,5 +46,9 @@ case "${1:?job name}" in
     need; sbatch "${COMMON[@]}" --job-name=tl_rice --array="${ARRAY:-0-6}" "$HERE/rice_tools.sbatch" ;;
   rice_eval)
     need; sbatch "${COMMON[@]}" --job-name=tl_rice_eval --array="${ARRAY:-0-6}" "$HERE/rice_eval.sbatch" ;;
+  rice_variants)   # score the filtered v4 libraries written by filter_variants.py
+    need; V="$BENCH_ROOT/rice/variants.txt"; [ -s "$V" ] || { echo "no $V: run python3 -I filter_variants.py $BENCH_ROOT/rice"; exit 1; }
+    n=$(wc -w < "$V")
+    EVAL_TOOLS="$(cat "$V")" sbatch "${COMMON[@]}" --job-name=tl_rice_var --array="${ARRAY:-0-$((n - 1))}" "$HERE/rice_eval.sbatch" ;;
   *) echo "unknown job: $1"; exit 1 ;;
 esac
