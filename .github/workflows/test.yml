@@ -28,12 +28,12 @@ jobs:
           activate-environment: tir-learner
           environment-file: environment.yml
           auto-activate-base: false
-      - run: python3 TIR-Learner3/TIR-Learner.py --version
+      - run: python3 TIR-Learner4/TIR-Learner.py --version
       - run: |
-          # Test Case: --species rice
-          python3 TIR-Learner3/TIR-Learner.py -f test/test_4chr_1mb_rice.fa -s rice -t 4 -l 5000 -o ./
-          sha256sum TIR-Learner-Result/* | sort --key=2 | cmp - "test/Sample Result/hash_rice.txt"
+          # Test Case: --species rice (homology modules + de novo)
+          python3 TIR-Learner4/TIR-Learner.py -f test/test_4chr_1mb_rice.fa -s rice -t 4 -o ci_rice
+          cd ci_rice && sha256sum TIR-Learner-Result/TIR-Learner_FinalAnn* | sort --key=2 | cmp - "../test/Sample Result/v4/hash_rice.txt"
       - run: |
-          # Test Case: --species others
-          python3 TIR-Learner3/TIR-Learner.py -f test/test_4chr_1mb_rice.fa -s others -t 4 -l 5000 -o ./
-          sha256sum TIR-Learner-Result/* | sort --key=2 | cmp - "test/Sample Result/hash_others.txt"
+          # Test Case: no --species (de novo only)
+          python3 TIR-Learner4/TIR-Learner.py -f test/test_4chr_1mb_rice.fa -t 4 -o ci_others
+          cd ci_others && sha256sum TIR-Learner-Result/TIR-Learner_FinalAnn* | sort --key=2 | cmp - "../test/Sample Result/v4/hash_others.txt"

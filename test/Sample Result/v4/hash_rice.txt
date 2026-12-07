@@ -1,0 +1,4 @@
+f4165571782ee8fd4abf8e074850fa1abe1e1a2f5f2b827acc7b138acdc608d3  TIR-Learner-Result/TIR-Learner_FinalAnn.fa
+af1ca7149664b696c0700c7c3532827268aae079de32a9c15a0fa6e076bcc564  TIR-Learner-Result/TIR-Learner_FinalAnn.gff3
+552b6ee47cc39c19af25cf8651f969661db12ac56e8756e8f5511a78ed625125  TIR-Learner-Result/TIR-Learner_FinalAnn_filter.fa
+66f87eb4fee9ffe1b75819dca68334788d60879efd4a40329d204048b276f52e  TIR-Learner-Result/TIR-Learner_FinalAnn_filter.gff3

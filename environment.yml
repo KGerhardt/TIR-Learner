@@ -15,4 +15,8 @@ dependencies:
   - pigz
   - tirvish-rs=0.1.1            # Rust TIRvish (installs tirvish and tirvish_rs)
   - grfmite-rs                  # Rust GRF MITE detector (replaces genericrepeatfinder)
-  - wfa2-py=0.1                 # WFA2-lib bindings (replaces pywfa)
+  - pip
+  - pip:
+      # WFA2-lib bindings (replace pywfa). Release wheel (Linux x86_64) until the bioconda recipe is merged
+      # (bioconda-recipes PR #72804); then: wfa2-py=0.1 in the list above.
+      - https://github.com/KGerhardt/wfa2-py/releases/download/v0.1.0/wfa2_py-0.1.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl

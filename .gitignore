@@ -1,6 +1,7 @@
 .DS_Store
 __pycache__
 .idea
+*.fxi
 
 # local revision files (not part of the tool)
 shrimps/
