@@ -7,11 +7,9 @@
 
 TIR-Learner is an ensemble pipeline for Terminal Inverted Repeat (TIR) transposable element annotation in eukaryotic genomes.
 
-Version 4 is a complete, end-to-end rewrite of the program. It retains the logical workflow, the external software calls (BLAST, GRF, TIRvish, Keras), and the core CNN model from v3, but every supporting layer — genome handling, candidate processing, parallelization, intermediate I/O, and post-processing — has been reimplemented from scratch. 
+Version 4 is a complete rewrite of TIR-Learner v3 which features reimplemented TIR candidate identification software (grfmite-rs and tirish-rs), improved filtering methods, and a new parallel scheme that improved overall efficiency dramatically.
 
-Results in TIR-Learner v4 are essentially identical to those in v3, excepting a bugfix to correctly localize sequence retrievals from TIRvish, edge case inclusions/exclusions due to v4 correctly calculating TIR percent identity, and small changes introduced through (slight) indel allowance in TIR, TSD sequences. 
-
-TIR-Learner v4 is about 3.3x faster than v3 and uses vastly less RAM, achieving <= 2GB RAM per thread usage. Processing genomes of any size is possible with v4.
+Results in TIR-Learner v4 are essentially identical to those in v3, excepting a handful of bugfixes, but TIR-Learner v4 is about 80x faster than v3 and uses vastly less RAM, achieving <= 2GB RAM per thread usage. Processing genomes of any size is possible with v4.
 
 ## Table of Contents
 
@@ -42,9 +40,9 @@ Version 4 keeps the v3 logical workflow (genome → TIRvish/GRF → optional hom
 
 ### Functional alterations
 
-- **Bugfixes.** V3 has a handful of sequence-retrieval and edge-case GRF/TIRvish parsing bugs that affect a minority of sequences. These are fixed in V4.
+- **Bugfixes.** V3 has a handful of sequence-retrieval and edge-case GRF/TIRvish parsing bugs that affect a minority of sequences. These are fixed in V4. V3 also had mislabeled hAT motif filters, which are now correctly labeled and no longer erroneously filter out good candidates.
 - **Improved TSD search behavior.** V3 used an inefficient TSD and TIR checking module that only accepted ungapped TIR/TSD sequences and prematurely terminated TIR similarity calculations after only 10 matching bases. V4 uses a more sensitive, indel-tolerant approach and correctly calculates TIR identity over the full span.
-- **Transparent, persistent outputs.** All major computational outputs are kept in compact JSON summary files.
+- **Transparent, persistent outputs.** All major computational outputs are kept in compact JSON summary files. These are both checkpoints for TIR-Learner and enable other development work.
 
 ### Structural improvements
 
@@ -55,6 +53,7 @@ Version 4 keeps the v3 logical workflow (genome → TIRvish/GRF → optional hom
 - **Simplified CLI.** Most v3 flags have been removed in favor of a smaller, more direct argument set. Deprecated v3 flags (`-n`, `-m`, `-w`, `-c`, `--verbose`, `-d`, `--grf_path`, `--gt_path`, `-a`) are still accepted silently for backwards compatibility with the EDTA wrapper, but they have no effect (or, in the case of `-w`, alias `-o`).
 - **CPU-first execution.** The CNN runs on CPU by default (`KERAS_BACKEND=torch`, `CUDA_VISIBLE_DEVICES` cleared), which avoids the GPU-build conda installation issues seen in v3.
 - **Refreshed dependencies.** Keras 3 + PyTorch backend, NumPy 2.x, `pyfastx` for indexed genome access; the v3 `pandas`/`swifter` data path and `BioPy` have been removed.
+- **Reimplementations of GRFMite and TIRvish.** TIR-Learner v3 used the MITE subprogram of GenericRepeatFinder () and genomeTools' () TIRvish for initial TIR candidate identification. These have been reimplemented with improvements in Rust as grfmite-rs () and tirvish-rs (), which are ~24x and ~6x faster with byte-identical outputs.
 
 ### Performance comparison
 
@@ -63,7 +62,7 @@ TIR-Learner v3 suffered from a handful of issues that limited its usability on l
 * (3-1) The program took an aggressive, memory-forward method of filtering results using the Pandas package. While this approach was reasonably fast, memory copying in Python's parallel architecture and subtle design choices in TIR-Learner v3 often caused RAM consumption in the hundreds of GB for even reasonably sized genomes ~5 Gbp.
 * (3-2) v3 used a very inefficient method of sequence retrieval to extract TIR candidates after processing. In smaller, more fragmented genomes (such as the Pacific shrimp genome used in TIR-Learner v3's testing), the scalability issues of the specific BioPy implementation were not readily apparent. Modern, complete chromosome genomes exposed this issue, and in most such cases, the outright majority of program runtime would be consumed in this computationally very simple process.
 
-A typical eukaryotic genome with intact chromosomes would spend ~60% of its runtime in TIR-Learner v3 in these two steps, with TIRvish, GRF, and the CNN labelling collectively comprising the remaining 40%. While CPU utilization was good at ~70% @ 48 threads, the poor baseline performance of the underlying approaches made this figure misleading.
+A typical eukaryotic genome with intact chromosomes would spend ~50-60% of its runtime in TIR-Learner v3 in these two steps, with TIRvish, GRF, and the CNN labelling collectively comprising the remaining 40%. While CPU utilization was good at ~70% @ 48 threads, the poor baseline performance of the underlying approaches made this figure misleading.
 
 v4 solves these issues:
 
@@ -71,13 +70,13 @@ v4 solves these issues:
 * (4-2) More efficient filtering algorithms, a streaming filtering approach, and chunk-local filtering distribute work and ensure predictable RAM use/thread irrespective of genome size, TIR density.
 * (4-3) Chunk-local sequence retrieval is ultra-fast, distributed, and requires little RAM.
 
-The same eukaryotic genome processed with TIR-Learner v4 spends ~0.1% of its runtime in steps equivalent to (3-1) and (3-2). Although v4 is also more efficient in the GRF, TIRvish, and especially the CNN steps due to better load balancing and controlled resource allocation in the CNN stage, the baseline of work done by these tools is quite substantial. They account for nearly the entirety of the remaining ~30% of v4's runtime compared to v3. CPU utilization is also better, typically ~80% for shorter genomes and plateauing around ~90% for long ones.
+The same eukaryotic genome processed with TIR-Learner v4 spends ~1% of its runtime in steps equivalent to (3-1) and (3-2), even though the grfmite-rs and tirvish-rs runtimes are substantially reduced for the same work. It's about 1000x faster in the filtering steps overall, and almost all of the remaining v4 runtime is ineradicable work being done by grfmite-rs, tirvish-rs, and the CNN classification steps.
 
 ## Installation
 
 ### Bioconda (recommended)
 
-The bioconda `tir-learner` package now tracks v4. This is the preferred way to install — it pulls in BLAST, GenomeTools (TIRvish), GRF, PyTorch, and all other dependencies in one step.
+The bioconda `tir-learner` package now tracks v4. This is the preferred way to install - it pulls in BLAST, tirvish-rs, grfmite-rs, WFA2-py, PyTorch, and all other dependencies in one step.
 
 *If you do not have conda/mamba installed, we recommend Miniforge: [conda-forge/miniforge](https://github.com/conda-forge/miniforge). Note that `-c conda-forge` MUST be specified before `-c bioconda` so that conda-forge takes priority (see [conda channel docs](https://docs.conda.io/projects/conda/en/latest/user-guide/concepts/channels.html#specifying-channels-when-installing-packages)).*
 
@@ -116,8 +115,9 @@ python TIR-Learner4/TIR-Learner.py [options]
 
 - Python ≥ 3.10
 - BLAST+
-- GenomeTools (`gt`, provides TIRvish)
-- `grfmite-rs` (bioconda) — fast Rust GRF MITE detector; replaces the external GRF binary.
+- `grfmite-rs` (bioconda) - fast Rust GRF MITE detector; replaces the external GRF binary.
+- `tirvish-rs` (bioconda) - fast Rust TIRvish TIR detector; replaces the external TIRvish binary.
+- `WFA2-py` (bioconda) - Rust bindings to the WFA2-lib wavefront alignment library, exposed to Python with PyO3.
 - `pigz` (optional; falls back to `gzip`)
 - Python packages:
   - `keras` ≥ 3
