@@ -1,13 +1,12 @@
 import os
 import warnings
-import json
 
 warnings.filterwarnings("ignore", category=UserWarning)  # mute keras warning
 
 import torch                                                                    # noqa
 import keras                                                                    # noqa
 
-from .new_seq_reader import json_loader, bed_worker, json_structure
+from .new_seq_reader import json_loader, bed_worker
 from .output_compressor import write_formatted_json
 
 import multiprocessing

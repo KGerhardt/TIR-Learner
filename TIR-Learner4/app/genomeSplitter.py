@@ -2,10 +2,8 @@ import os
 import multiprocessing
 import pyfastx
 import sqlite3
-import argparse
 
 #import shutil
-import subprocess
 
 #import numpy as np
 
@@ -45,56 +43,7 @@ def verify_seq_read(genome, seqid, expected_len, timeout = 300):
 		return False, f"length mismatch: got {payload:,}, expected {expected_len:,}"
 	return True, f"len={payload:,}"
 
-def options():
-	parser = argparse.ArgumentParser(
-		description='''Tool and Python API for splitting a genome into chunks.
-		
-	* Long sequences (larger than --chunk_size bp) are split into the fewest chunks so 
-	  no chunk is larger than --chunk_size bp including an --overlap_size bp overlap.
-	* Short sequences are grouped into multiFASTA files around --chunk_size bp - may go very slightly over.''',
-		formatter_class=argparse.RawDescriptionHelpFormatter
-	)
-	
-	# Required arguments
-	parser.add_argument('--genome', required=True,
-						help='Path to genome FASTA file.')
-	parser.add_argument('--output_directory', required=True,
-						help='Output directory path for split file results.')
-	
-	# Integer arguments with validation
-	parser.add_argument('--chunk_size', default = 250_000_000, type=int,
-						help='Size of processing chunks in base pairs. Default 250 million bp.')
-	parser.add_argument('--overlap_size', default = 1_000_000, type=int,
-						help='Size of overlap between chunks in base pairs. Default 1 million bp')
-	parser.add_argument('--processors', type=int, default=1,
-						help='Number of processors to use')
-	
-	# Boolean flags
-	parser.add_argument('--verbose', action='store_true',
-						help='Enable verbose output')
-	parser.add_argument('--index_outputs', action='store_true',
-						help='Create Pyfastx indices of split genome files to facilitate later processing.')
-	parser.add_argument('--smart', action='store_true',
-						help='Make an effort to divide the genome into --processors chunks so that later parallel processing can be ~1 process/chunk. No guarantees.')
-	parser.add_argument('--overwrite', action='store_true',
-						help='Delete existing genomeSplitter outputs in the output directory, if any are found.')
 
-
-	args = parser.parse_args()
-
-	# Add validation checks
-	if args.chunk_size <= 0:
-		parser.error('--chunk_size must be a positive integer')
-	if args.overlap_size < 0:
-		parser.error('--overlap_size must be a non-negative integer')
-	if args.overlap_size >= args.chunk_size:
-		parser.error('--overlap_size must be smaller than --chunk_size')
-	if args.processors < 1:
-		parser.error('--processors must be at least 1')
-		
-	return args
-
-	
 class manual_fai:
 	def __init__(self):
 		self.current_offset = 0
@@ -632,46 +581,9 @@ def chunk_write(args):
 	return output_files
 
 #Obsolete, replaced with a pure python equivalent of the same
-def make_bedtools_idx(file):
-	comm = f'samtools faidx {file} --threads 1'
-	comm = comm.split()
-	subprocess.run(comm)
-	
-	os.system(f'diff {file}.fai {file}.kenji.fai')
-	
-	os.remove(f'{file}.fai')
 	
 def index_only(filepath):
 	pyfastx.Fasta(filepath, build_index = True)
 	return filepath
 
-def main():
-	#Used in parallel processes
-	opts = options()
-	genome_file = opts.genome
-	output_dir = opts.output_directory
-	index_outputs = opts.index_outputs
 	
-	p = opts.processors
-	c = opts.chunk_size
-	o = opts.overlap_size
-	v = opts.verbose
-	s = opts.smart
-	ow = opts.overwrite
-	
-	mn = genomeSplitter(genome_file = genome_file, 
-				output_directory = output_dir, 
-				chunk_size = c,
-				overlap_size = o,
-				procs = p,
-				smart = s,
-				post_index = index_outputs,
-				verbose = v,			
-				overwrite = ow)
-				
-	
-				
-	output_files = mn.run()
-	
-if __name__ == '__main__':
-	main()

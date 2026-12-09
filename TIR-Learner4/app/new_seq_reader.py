@@ -1,4 +1,3 @@
-import json
 import os
 
 import pyfastx
@@ -544,7 +543,6 @@ class bed_worker:
 			#this means that the first appearance of a record left by this point is always the longest element at that start index
 			
 			
-			
 			#Collect starts + ends without TSDs
 			starts = np.array(new_json[seqid]['seq_start_incl_tsd']) + np.array(new_json[seqid]['tsd1_size'])
 			ends   = np.array(new_json[seqid]['seq_stop_incl_tsd']) -  np.array(new_json[seqid]['tsd2_size'])
@@ -805,51 +803,3 @@ def dereplicate_json(json_data, overlap_size = 5000):
 	
 	return cleaned_json
 
-'''
-#Testing json dereplication code
-jj = 'TIRVish_json.txt'
-with open(jj) as inf:
-	dat = json.load(inf)
-
-new_j = dereplicate_json(dat)
-'''
-
-'''	
-#This works as a template function for others to call and work with easily	
-def parabed(load):
-	bl = bed_worker(load, has_names = get_names, working_directory = work_dir)
-	bl.load_refgen()
-	bl.convert_json_to_sequences()
-	
-	#This conversion basically works as an in-memory string rep of the fasta file to pass to something like BLAST
-	
-	#Probably need a... pandas? equivalent for CNN calls. IDK, see what it needs
-	payload = ''.join(f'>{k}\n{v}\n' for k, v in bl.my_loaded_sequences.items())
-	with open(os.path.join(work_dir, f'{os.path.basename(bl.source)}.membed.fasta'), 'w') as out:
-		out.write(payload)
-	
-	return bl.source
-	
-
-mn = json_loader()
-
-import sys
-f = sys.argv[1]
-
-global work_dir
-work_dir = 'TIR_Learner_working_directory/current_results'
-
-global get_names
-
-get_ext = False
-get_names = True
-
-mn.load_json(f, retrieve_extended = get_ext, get_names = get_names)
-#mn.load_json(f, retrieve_extended = True)
-
-with multiprocessing.Pool(20) as pool:
-	for r in pool.imap_unordered(parabed, mn.workloads):
-		pass
-
-#mn.collect()
-'''

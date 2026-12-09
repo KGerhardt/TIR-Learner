@@ -1,12 +1,9 @@
-import sys
 import os
 import multiprocessing
-import pyfastx
 import subprocess
 
 import re
 
-import json
 import shutil
 
 from .get_tans import tan_worker
@@ -15,15 +12,11 @@ from .new_seq_reader import json_structure, dereplicate_json
 from .output_compressor import write_formatted_json
 
 #Regular expressions used here and there
-genome_split_regex = re.compile(r'(.+);;(\d+)')
-grp_regex = re.compile(r'_offset_(\d+).fasta')
 #>NC_069499.1;;693555512:491296:491325:8m1M1m:CG
-grfmite_regex = re.compile(r'(.+);;(\d+):(\d+):(\d+):(.+):(.+)')
 #long_chunk_NC_069499.1_offset_0.fasta
 long_chunk_offset_regex = re.compile(r'long_chunk_(.+)_offset_(\d+).fasta')
 
 #This one is pretty simple
-cig_parse_regex = re.compile(r'(\d+)')
 
 #Rust GRF detection binary (drop-in for grf-main). Override via GRF_RS_BIN env var.
 GRF_RS_BIN = os.environ.get('GRF_RS_BIN', 'grf_rs')
@@ -34,22 +27,6 @@ def grf_init(output_dir, max_tir_len):
 	global TIR_length
 	TIR_length = max_tir_len
 
-def parse_cig(GRF_cigar_string):
-	#The cigar string-like component represents the TIR sequence. From the github:
-	#The call for GRF specifically has --max_index=0, which prohibits any TIR indel
-	#therefore only m/M are needed to be wrangled, each of which represents a sequence match and a TIR extension
-	#politely, this means TIRs are symmetrical
-	'''
-	For TIR_pairing:
-		"m" means matches in base pairing (A and T; C and G);
-		"M" means mismatches in base pairing;
-		"I" means insertions in base pairing;
-		"D" means deletions in base pairing;
-	'''
-	
-	tir_size = sum([int(i) for i in re.findall(cig_parse_regex, GRF_cigar_string)])
-	
-	return tir_size
 	
 def one_GRF(gen):
 	#gen = args[0]

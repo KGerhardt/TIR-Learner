@@ -1,9 +1,6 @@
-import sys
-import os
 
 #from new_seq_reader import json_loader, bed_worker
 
-import multiprocessing
 import re
 
 from wfa2py import WavefrontAligner

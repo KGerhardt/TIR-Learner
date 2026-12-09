@@ -4,7 +4,6 @@
 # Tianyu (Sky) Lu (tianyu@lu.fm)
 # 2025-12-02
 
-import sys
 import os
 
 from .genomeSplitter import genomeSplitter

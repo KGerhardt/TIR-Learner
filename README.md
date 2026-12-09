@@ -7,7 +7,7 @@
 
 TIR-Learner is an ensemble pipeline for Terminal Inverted Repeat (TIR) transposable element annotation in eukaryotic genomes.
 
-Version 4 is a complete rewrite of TIR-Learner v3 which features reimplemented TIR candidate identification software (grfmite-rs and tirish-rs), improved filtering methods, and a new parallel scheme that improved overall efficiency dramatically.
+Version 4 is a complete rewrite of TIR-Learner v3 which features reimplemented TIR candidate identification software (grfmite-rs and tirvish-rs), improved filtering methods, and a new parallel scheme that improved overall efficiency dramatically.
 
 Results in TIR-Learner v4 are essentially identical to those in v3, excepting a handful of bugfixes, but TIR-Learner v4 is about 80x faster than v3 and uses vastly less RAM, achieving <= 2GB RAM per thread usage. Processing genomes of any size is possible with v4.
 
@@ -53,7 +53,7 @@ Version 4 keeps the v3 logical workflow (genome → TIRvish/GRF → optional hom
 - **Simplified CLI.** Most v3 flags have been removed in favor of a smaller, more direct argument set. Deprecated v3 flags (`-n`, `-m`, `-w`, `-c`, `--verbose`, `-d`, `--grf_path`, `--gt_path`, `-a`) are still accepted silently for backwards compatibility with the EDTA wrapper, but they have no effect (or, in the case of `-w`, alias `-o`).
 - **CPU-first execution.** The CNN runs on CPU by default (`KERAS_BACKEND=torch`, `CUDA_VISIBLE_DEVICES` cleared), which avoids the GPU-build conda installation issues seen in v3.
 - **Refreshed dependencies.** Keras 3 + PyTorch backend, NumPy 2.x, `pyfastx` for indexed genome access; the v3 `pandas`/`swifter` data path and `BioPy` have been removed.
-- **Reimplementations of GRFMite and TIRvish.** TIR-Learner v3 used the MITE subprogram of GenericRepeatFinder () and genomeTools' () TIRvish for initial TIR candidate identification. These have been reimplemented with improvements in Rust as grfmite-rs () and tirvish-rs (), which are ~24x and ~6x faster with byte-identical outputs.
+- **Reimplementations of GRFMite and TIRvish.** TIR-Learner v3 used the MITE subprogram of [GenericRepeatFinder](https://github.com/bioinfolabmu/GenericRepeatFinder) and [GenomeTools](https://github.com/genometools/genometools)' TIRvish for initial TIR candidate identification. These have been reimplemented with improvements in Rust as [grfmite-rs](https://github.com/KGerhardt/grfmite-rs) and [tirvish-rs](https://github.com/KGerhardt/tirvish_rs), which are ~24x and ~6x faster and find identical candidates. Both can write the original programs' output formats, but default to compact coordinate-only outputs.
 
 ### Performance comparison
 
@@ -130,9 +130,10 @@ See `environment.yml` for a full pinned dependency list.
 ## Usage
 
 ```shell
-TIR-Learner.py -f GENOME_FILE [-s SPECIES] [-l LENGTH] [-p PROCESSORS] [-o OUTPUT_DIR]
+TIR-Learner.py -f GENOME_FILE [-s SPECIES] [-l LENGTH] [-p PROCESSORS] [-k CNN_RATIO] [-o OUTPUT_DIR]
                [--skip_tirvish] [--skip_grf]
                [--existing_tirvish JSON] [--existing_grf JSON]
+               [--stage_timings] [-v]
 ```
 
 ### Required arguments
@@ -154,6 +155,9 @@ TIR-Learner.py -f GENOME_FILE [-s SPECIES] [-l LENGTH] [-p PROCESSORS] [-o OUTPU
 - `-p, -t, --cpu, --processors` (default: `1`)
   Number of parallel worker processes.
 
+- `-k, --cnn_ratio` (default: `4`, minimum `2`)
+  CPU cores (OpenMP threads) per CNN process. The CNN step runs `-p // -k` processes (at least 1), each holding its own copy of the model, so a larger `-k` means fewer model copies and lower peak RAM; a smaller `-k` is usually faster.
+
 - `-o, --directory, --output_dir` (default: `./TIR_Learner_working_directory`)
   Working and output directory. Created if it does not exist. Final results are written to `<output_dir>/TIR-Learner-Result/`.
 
@@ -169,7 +173,11 @@ TIR-Learner.py -f GENOME_FILE [-s SPECIES] [-l LENGTH] [-p PROCESSORS] [-o OUTPU
 - `--existing_grf PATH`
   Path to a GRF JSON produced by a previous TIR-Learner run. The file is reused instead of re-running GRF.
 
-`--skip_tirvish` and `--skip_grf` cannot both be set; at least one de novo finder must run.
+- `--stage_timings`
+  Record wall-clock and CPU time for each pipeline stage in `<output_dir>/TIR-Learner-Result/stage_timings.tsv` (for benchmarking; off by default).
+
+- `-v, --version`
+  Print the version and exit.
 
 ### Backwards compatibility
 
@@ -220,28 +228,33 @@ These gzipped JSON files are checkpoints from the de novo finders and the post-C
 - `GRF_json.txt.gz` — raw GRF candidates.
 - `TIRVish_json_no_homologs.txt.gz`, `GRF_json_no_homologs.txt.gz` — candidates remaining after the homology step (rice/maize only).
 - `post_CNN_TIRVish_json.txt.gz`, `post_CNN_GRF_json.txt.gz` — candidates that passed CNN classification and TSD/TIR validation.
-- `Module1_homology_hits_against_genome_*` — BLAST homology hits, when the homology step ran.
+- `Module1_homology_hits_against_genome_*` — BLAST hits of the reference library against the genome, when the homology step ran.
+- `Module2_homology_matched_de_novo_*` — de novo candidates matched to the reference library, when the homology step ran.
+
+### Benchmarking
+
+- `stage_timings.tsv` — per-stage wall-clock and CPU time, only with `--stage_timings`.
 
 ## Algorithm Details
 
 ### TIR detection ranges
 
 - Minimum TIR length: 10 bp
-- Maximum TIR length: 1000 bp
+- Maximum TIR length: 1000 bp (applies to tirvish-rs)
 - Maximum TIR-to-TIR distance: 5000 bp (configurable via `-l`)
 - Minimum TIR similarity: 80%
 
 ### TSD validation
 
-Superfamily-specific TSD patterns:
+Superfamily-specific TSD requirements:
 
-| Superfamily | TSD |
-|-------------|-----|
-| DTA | 8 bp |
-| DTC | 2–3 bp |
-| DTH | 3 bp (TWA) |
-| DTM | 7–10 bp |
-| DTT | 2 bp (TA) |
+| Superfamily | Minimum TSD length | TSD motif |
+|-------------|--------------------|-----------|
+| DTA | 8 bp | — |
+| DTC | 2 bp | — |
+| DTH | 3 bp | TWA |
+| DTM | 7 bp | — |
+| DTT | 2 bp | TA |
 
 ### CNN classification
 
@@ -251,18 +264,19 @@ Superfamily-specific TSD patterns:
 
 ## Citation
 
-TIR-Learner v4 has not yet been published and will likely appear bundled alongside the release of a new EDTA version.
-
-The manuscript describing TIR-Learner v3 is in preparation. Slides:
-
-[TIR-Learner v3: New generation TE annotation program for identifying TIRs](https://doi.org/10.6084/m9.figshare.26082574.v1)
+TIR-Learner v4:
+[TIR-Learner v4: Accelerated annotation of terminal inverted repeat transposons](https://www.biorxiv.org/content/10.64898/2026.07.21.739826v1) (preprint)
 
 Previous publications:
 
+- TIR-Learner v3 (as part of EDTA v2):
+  Ou, S. et al. [EDTA v2: enabling scalable TE annotation in animal genomes](https://doi.org/10.64898/2026.07.01.735963). bioRxiv (2026).
 - TIR-Learner v2 (as part of EDTA v1):
   [Benchmarking transposable element annotation methods for creation of a streamlined, comprehensive pipeline](https://doi.org/10.1186/s13059-019-1905-y)
 - TIR-Learner v1:
   [TIR-Learner, a New Ensemble Method for TIR Transposable Element Annotation, Provides Evidence for Abundant New Transposable Elements in the Maize Genome](https://doi.org/10.1016/j.molp.2019.02.008)
+
+TIR-Learner v3 slides: [TIR-Learner v3: New generation TE annotation program for identifying TIRs](https://doi.org/10.6084/m9.figshare.26082574.v1)
 
 ## Credits
 
@@ -279,6 +293,7 @@ The v4 rewrite preserves the v3 workflow design and the trained CNN model; the u
 Development has been supported by:
 - [The Ou Lab at The Ohio State University](https://www.ou-lab.org/)
 - [The Ohio Supercomputer Center](https://www.osc.edu/)
+- The [Anvil](https://www.rcac.purdue.edu/anvil) cluster at the Purdue Rosen Center for Advanced Computing, through an NSF ACCESS allocation
 - [OSU Undergraduate Research Access Innovation Seed Grant](https://ugresearch.osu.edu/faculty/funding-and-grants)
 
 ## License

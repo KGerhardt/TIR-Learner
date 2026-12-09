@@ -1,8 +1,6 @@
-import sys
 import os
 import multiprocessing
 import subprocess
-import json
 
 import shutil
 import re
@@ -14,7 +12,6 @@ from .new_seq_reader import json_loader, bed_worker, json_structure
 from .new_tir_tsd import tsd_tir_checker
 from .output_compressor import compress, write_formatted_json
 
-import numpy as np
 
 program_root = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 
