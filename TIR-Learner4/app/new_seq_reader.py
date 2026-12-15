@@ -737,21 +737,12 @@ def dereplicate_json(json_data, overlap_size = 5000):
 							next_starts = np.array(json_data[next_src][next_access_name]['seq_start_incl_tsd']) + next_off
 							next_ends = np.array(json_data[next_src][next_access_name]['seq_stop_incl_tsd']) + next_off
 							
-							#Find shared start indices in the genome, get their indicess
-							intersect_values, left_starts, right_starts = np.intersect1d(these_starts, next_starts, return_indices = True)
-							#Often, there will be no intersections
-							if left_starts.shape[0] > 0:
-								#Subset to only the overlaps
-								next_starts, next_ends = next_starts[right_starts], next_ends[right_starts]
-								#Double loop is dangerous but it's very small arrays in basically all cases
-								for j in left_starts:
-									this_start = these_starts[j]
-									this_end = these_ends[j]
-									for j2 in next_ends[next_starts == this_start]:
-										if this_end == j2:
-											indices_to_remove.append(int(j))
-											
-								indices_to_remove = np.unique(np.array(indices_to_remove, dtype = np.int64))
+							#A duplicate is the same candidate found in both chunks: same start, stop, TSD sizes and TIR sizes.
+							#Candidates differing in any of these are distinct, and are all kept
+							sizes = ('tsd1_size', 'tsd2_size', 'tir1_size', 'tir2_size')
+							these = zip(these_starts.tolist(), these_ends.tolist(), *(json_data[src][access_name][k] for k in sizes))
+							following = set(zip(next_starts.tolist(), next_ends.tolist(), *(json_data[next_src][next_access_name][k] for k in sizes)))
+							indices_to_remove = [j for j, candidate in enumerate(these) if candidate in following]
 					
 					valid_indices = np.arange(len(these_starts))
 					#If there are skip indices, remove those
