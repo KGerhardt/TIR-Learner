@@ -35,6 +35,13 @@ def options():
 							 "k means fewer model copies / lower peak RAM. Min 2. Default 4.",
 						type=int, default=4, dest='cnn_ratio')
 
+	parser.add_argument("--chunk_size", type=int, default=5_000_000,
+						help="Longest genome chunk in bp, including the overlap. Longer sequences are split "
+							 "and shorter ones are grouped up to this size. Default 5000000.")
+	parser.add_argument("--overlap_size", type=int, default=None,
+						help="Overlap in bp between neighboring chunks of a split sequence. A longer element "
+							 "can be missed if a chunk boundary falls inside it. Default: same as --length.")
+
 	parser.add_argument("-o", "--directory", "--output_dir", help=f"Where to place results. \
 						Also used as the working directory. \
 						Will be created if it does not exist. \
@@ -98,6 +105,11 @@ def main():
 
 	ok_to_continue = True
 
+	overlap_size = tir_max_length if parsed_args.overlap_size is None else parsed_args.overlap_size
+	if overlap_size < 0 or parsed_args.chunk_size < 2 * max(overlap_size, tir_max_length + 500):
+		raise SystemExit('--overlap_size cannot be negative, and --chunk_size must be at least twice the overlap '
+						 'and twice (--length + 500).')
+
 	if species is not None:
 		if species not in ok_species:
 			print(f'Your supplied species {species} is not in the acceptable species list, which is:')
@@ -136,6 +148,8 @@ def main():
 								TIR_length = tir_max_length,
 								processors = threads,
 								cnn_ratio = cnn_ratio,
+								chunk_size = parsed_args.chunk_size,
+								olap = overlap_size,
 								species = species,
 								wd = directory,
 								skip_tirvish = skip_t,

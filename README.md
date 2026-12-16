@@ -158,6 +158,12 @@ TIR-Learner.py -f GENOME_FILE [-s SPECIES] [-l LENGTH] [-p PROCESSORS] [-k CNN_R
 - `-k, --cnn_ratio` (default: `4`, minimum `2`)
   CPU cores (OpenMP threads) per CNN process. The CNN step runs `-p // -k` processes (at least 1), each holding its own copy of the model, so a larger `-k` means fewer model copies and lower peak RAM; a smaller `-k` is usually faster.
 
+- `--chunk_size` (default: `5000000`)
+  Longest genome chunk in bp, including the overlap. Longer sequences are split, and shorter ones are grouped up to this size.
+
+- `--overlap_size` (default: same as `--length`)
+  Overlap in bp between neighboring chunks of a split sequence. An element longer than this can be missed if a chunk boundary falls inside it.
+
 - `-o, --directory, --output_dir` (default: `./TIR_Learner_working_directory`)
   Working and output directory. Created if it does not exist. Final results are written to `<output_dir>/TIR-Learner-Result/`.
 

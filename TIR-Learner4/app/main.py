@@ -36,7 +36,7 @@ a bunch of work for *very* small time gains in most cases.
 class newTL:
 	def __init__(self, genome_file_path: str, TIR_length: int = 5_000,
 				 processors: int = 1, cnn_ratio: int = 4, species = None, wd = 'TIR_Learner_working_directory',
-				 extension_size = 0, chunk_size = 5_000_000, olap = 7_500, skip_tirvish = False,
+				 extension_size = 0, chunk_size = 5_000_000, olap = None, skip_tirvish = False,
 				 skip_grf = False, existing_tirvish = None, existing_grf = None,
 				 stage_timings = False):
 
@@ -59,7 +59,7 @@ class newTL:
 		self.extend = extension_size
 		
 		self.TIR_length = TIR_length
-		self.olap = self.TIR_length + extension_size
+		self.olap = (self.TIR_length if olap is None else olap) + extension_size
 		
 		self.species = species
 
@@ -105,6 +105,10 @@ class newTL:
 		
 	#Execute genome splitter if needed
 	def scan_and_split_genome(self):
+		#genomeSplitter keeps an existing split whatever its sizes were, so never mix two settings in one folder
+		log_file = os.path.join(self.split_dir, 'genomeSplitter.log')
+		if os.path.exists(log_file) and not self.gsplit.compare_log_to_plan(log_file)[0]:
+			raise SystemExit(f'{self.wd} holds a run with a different chunk or overlap size. Use a new output directory.')
 		self.split_genome_files = self.gsplit.run()
 		self.seqlens = self.gsplit.seqs_and_lengths
 		
