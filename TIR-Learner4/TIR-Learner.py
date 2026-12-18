@@ -7,7 +7,7 @@
 import argparse
 import os
 
-VERSION = "v4.09"
+VERSION = "v4.10"
 INFO = "by Kenji Gerhardt, released under GPLv3"
 
 #Options
